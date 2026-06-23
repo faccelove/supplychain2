@@ -6903,32 +6903,140 @@ function gpFilterModalList(val) {
 }
 
 function gpDoExport() {
-  const scenarioIdxs = [...document.querySelectorAll('.gp-export-scenario-check:checked')].map(cb => +cb.value);
   const selectedSkus = new Set([...document.querySelectorAll('.gp-export-product-check:checked')].map(cb => cb.value));
-  if (!scenarioIdxs.length) { alert('Please select at least one scenario.'); return; }
-  if (!selectedSkus.size)   { alert('Please select at least one product.');  return; }
+  if (!selectedSkus.size) { alert('Please select at least one product.'); return; }
   gpCloseExportModal();
   try {
     const XLSX = window.XLSX; if (!XLSX) throw new Error('SheetJS not available');
     const wb = XLSX.utils.book_new();
-    scenarioIdxs.forEach(i => {
-      const sc = GP_SCENARIOS[i];
-      const rows = gpBuildProducts(sc.multiplier, gpAdsDays).filter(r => selectedSkus.has(r.sku));
-      const wsData = [
-        ['Growth Projection — ' + sc.label, '', '', '', '', '', ''],
-        ['Generated: ' + new Date().toLocaleDateString('en-GB'), 'ADS Window: ' + gpAdsDays + 'd', 'Scenario: ADS × ' + sc.multiplier, '', '', '', ''],
-        [],
-        ['Product Name','SKU','Current Inventory','Base ADS ('+gpAdsDays+'d)','Projected ADS (×'+sc.multiplier+')','Days of Stock','Remarks — Upcoming Deliveries'],
-        ...rows.map(r => [r.name, r.sku, r.stock, r.adsBase, r.adsScaled,
-          isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : '∞',
-          r.remarks.split('\n').join(' | ')])
-      ];
+    const ADS_WINDOWS = [3, 5, 7, 14];
+    const DARK_BLUE   = { fgColor: { rgb: '1F4E79' } };  // scenario header bg
+    const MID_BLUE    = { fgColor: { rgb: '2E75B6' } };  // col header bg
+    const ALT_ROW     = { fgColor: { rgb: 'D6E4F0' } };  // alternating row
+    const WHITE_ROW   = { fgColor: { rgb: 'FFFFFF' } };
+    const RED_FONT    = { rgb: 'C0392B' };
+    const AMBER_FONT  = { rgb: 'B7770D' };
+    const WHITE_FONT  = { rgb: 'FFFFFF' };
+    const DARK_FONT   = { rgb: '1A1A1A' };
+
+    function hStyle(bgFill, fontColor, bold, sz) {
+      return { fill:{patternType:'solid',fgColor:bgFill}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:sz||11,name:'Calibri'}, alignment:{vertical:'center',horizontal:'left',wrapText:false} };
+    }
+    function cellStyle(bgFill, fontColor, bold, wrap, sz) {
+      return { fill:{patternType:'solid',fgColor:bgFill||{rgb:'FFFFFF'}}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:sz||11,name:'Calibri'}, alignment:{vertical:'top',horizontal:'left',wrapText:!!wrap} };
+    }
+    function numStyle(bgFill, fontColor, bold) {
+      return { fill:{patternType:'solid',fgColor:bgFill||{rgb:'FFFFFF'}}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:11,name:'Calibri'}, alignment:{vertical:'top',horizontal:'right'} };
+    }
+
+    ADS_WINDOWS.forEach(adsDays => {
+      // Each sheet: 3 scenarios stacked with a blank row between
+      const wsData = [];
+      const cellStyles = []; // parallel array of style per row
+      const merges = [];
+      const rowHeights = [];
+
+      // Sheet title row
+      wsData.push(['Facelove Cosmetics — Growth Projection Report', '', '', '', '', '']);
+      cellStyles.push([hStyle(DARK_BLUE,'FFFFFF',true,14),null,null,null,null,null]);
+      merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
+      rowHeights.push(22);
+
+      // Subtitle
+      wsData.push(['ADS Window: ' + adsDays + 'd   |   Generated: ' + new Date().toLocaleDateString('en-GB'), '', '', '', '', '']);
+      cellStyles.push([hStyle(DARK_BLUE,'D6E4F0',false,10),null,null,null,null,null]);
+      merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
+      rowHeights.push(16);
+
+      wsData.push(['','','','','','']); cellStyles.push([]); rowHeights.push(6);
+
+      GP_SCENARIOS.forEach(sc => {
+        const rows = gpBuildProducts(sc.multiplier, adsDays).filter(r => selectedSkus.has(r.sku));
+
+        // Scenario header row
+        wsData.push(['Scenario: ' + sc.label + '  (ADS \xd7 ' + sc.multiplier + ')', '', '', '', '', '']);
+        cellStyles.push([hStyle(DARK_BLUE,'FFFFFF',true,12),null,null,null,null,null]);
+        merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
+        rowHeights.push(18);
+
+        // Column headers
+        wsData.push(['Product Name', 'Current Inventory', 'Avg Daily Sales (' + adsDays + 'd)', 'Projected ADS (\xd7' + sc.multiplier + ')', 'Days of Stock', 'Remarks']);
+        cellStyles.push([
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+          hStyle(MID_BLUE,'FFFFFF',true,11),
+        ]);
+        rowHeights.push(16);
+
+        // Data rows
+        rows.forEach((r, ri) => {
+          const isAlt = ri % 2 === 1;
+          const bg = isAlt ? ALT_ROW : WHITE_ROW;
+          const days = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
+          const daysVal = days === null ? '\u221e' : days;
+          const daysFontColor = days !== null && days < 14 ? RED_FONT.rgb : days !== null && days < 30 ? AMBER_FONT.rgb : DARK_FONT.rgb;
+          const daysBold = days !== null && days < 30;
+
+          // Build clean remarks text
+          let remarksText = '';
+          if (r.deliveries && r.deliveries.length > 0) {
+            const now = Date.now();
+            remarksText = r.deliveries.map(dv => {
+              const daysTo = Math.max(0, (dv.date - now) / 86400000);
+              const stockAtDv = Math.max(0, r.stock - r.adsScaled * daysTo);
+              const total = stockAtDv + dv.qty;
+              const dcAfter = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : '\u221e';
+              const rel = Math.round(daysTo);
+              const dateStr = dv.date.toLocaleDateString('en-GB', {day:'2-digit',month:'short'});
+              return 'Before ' + dateStr + ' delivery (' + fmtNum(dv.qty) + ' pcs): '
+                + fmtNum(Math.round(stockAtDv)) + ' left  \u2192  '
+                + fmtNum(Math.round(total)) + ' pcs on delivery day = ' + dcAfter + 'd cover';
+            }).join('\n');
+          }
+
+          // Count remark lines for row height
+          const remarkLines = remarksText ? remarksText.split('\n').length : 1;
+          rowHeights.push(Math.max(18, remarkLines * 16));
+
+          wsData.push([r.name, r.stock, r.adsBase, r.adsScaled, daysVal, remarksText]);
+          cellStyles.push([
+            cellStyle(bg, DARK_FONT.rgb, false, false),
+            numStyle(bg, DARK_FONT.rgb, false),
+            numStyle(bg, DARK_FONT.rgb, false),
+            numStyle(bg, DARK_FONT.rgb, false),
+            numStyle(bg, daysFontColor, daysBold),
+            cellStyle(bg, '555555', false, true, 10),
+          ]);
+        });
+
+        // Blank spacer
+        wsData.push(['','','','','','']); cellStyles.push([]); rowHeights.push(8);
+      });
+
+      // Build worksheet
       const ws = XLSX.utils.aoa_to_sheet(wsData);
-      ws['!cols'] = [{wch:35},{wch:20},{wch:18},{wch:16},{wch:18},{wch:14},{wch:80}];
-      ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:6}}];
-      XLSX.utils.book_append_sheet(wb, ws, sc.label.substring(0,31));
+
+      // Apply styles cell by cell
+      const cols = ['A','B','C','D','E','F'];
+      cellStyles.forEach((rowStyle, ri) => {
+        cols.forEach((col, ci) => {
+          const ref = col + (ri + 1);
+          if (!ws[ref]) ws[ref] = { t:'s', v:'' };
+          if (rowStyle[ci]) ws[ref].s = rowStyle[ci];
+        });
+      });
+
+      ws['!cols'] = [{wch:38},{wch:18},{wch:18},{wch:18},{wch:14},{wch:65}];
+      ws['!merges'] = merges;
+      ws['!rows'] = rowHeights.map(h => ({hpt: h}));
+
+      XLSX.utils.book_append_sheet(wb, ws, adsDays + 'd ADS');
     });
-    XLSX.writeFile(wb, 'Facelove_Growth_Projection_' + gpAdsDays + 'd_' + new Date().toISOString().slice(0,10) + '.xlsx');
+
+    XLSX.writeFile(wb, 'Facelove_Growth_Projection_' + new Date().toISOString().slice(0,10) + '.xlsx');
   } catch(e) { console.error('Export error:', e); alert('Export failed: ' + e.message); }
 }
 
