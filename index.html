@@ -6948,7 +6948,7 @@ function gpDoExport() {
         { width: 20 }, // C Avg Daily Sales
         { width: 18 }, // D Projected ADS
         { width: 14 }, // E Days of Stock
-        { width: 72 }, // F Remarks — wider for wrapped text
+        { width: 80 }, // F Remarks — wider for wrapped text
       ];
 
       let currentRow = 1;
@@ -7045,9 +7045,15 @@ function gpDoExport() {
             remarksLines.push('No upcoming delivery. Stock runs out around ' + oosDate + ' (' + oosDays + ' days).');
           }
           const remarksText = remarksLines.join('\n');
-          const lineCount   = remarksText ? remarksText.split('\n').length : 1;
+          // Calculate row height: each \n is a new line, plus estimate wrapping at ~90 chars per line
+          const WRAP_WIDTH = 90; // chars per line in the remarks column
+          let totalLines = 0;
+          remarksText.split('\n').forEach(line => {
+            totalLines += Math.max(1, Math.ceil(line.length / WRAP_WIDTH));
+          });
+          const lineCount = Math.max(1, totalLines || 1);
           const dataRow = ws.getRow(currentRow);
-          dataRow.height = Math.max(16, lineCount * 13 + 6);
+          dataRow.height = Math.max(18, lineCount * 15);
 
           const borderStyle = { style: 'thin', color: { argb: 'E0E0E0' } };
           const sideBorder  = { right: borderStyle, bottom: borderStyle };
