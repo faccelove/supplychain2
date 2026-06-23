@@ -6948,7 +6948,7 @@ function gpDoExport() {
         { width: 20 }, // C Avg Daily Sales
         { width: 18 }, // D Projected ADS
         { width: 14 }, // E Days of Stock
-        { width: 64 }, // F Remarks
+        { width: 72 }, // F Remarks — wider for wrapped text
       ];
 
       let currentRow = 1;
@@ -6963,7 +6963,7 @@ function gpDoExport() {
         scCell.value = 'Scenario: ' + sc.label + '  (ADS \u00d7 ' + sc.multiplier + ')';
         scCell.font  = { name: FONT_NAME, size: 11, bold: true, color: { argb: C_WHITE } };
         scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: scenarioBg(sc.multiplier) } };
-        scCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        scCell.alignment = { vertical: 'middle', horizontal: 'center' };
         // Fill all 6 cells same colour + merge
         for (let c = 2; c <= 6; c++) {
           const cell = scRow.getCell(c);
@@ -6988,7 +6988,7 @@ function gpDoExport() {
           cell.value = h;
           cell.font  = { name: FONT_NAME, size: 10, bold: true, color: { argb: C_WHITE } };
           cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_COL_HEADER } };
-          cell.alignment = { vertical: 'middle', horizontal: ci === 0 || ci === 5 ? 'left' : 'right' };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
           cell.border = {
             bottom: { style: 'thin', color: { argb: 'BBBBBB' } },
             right:  { style: 'thin', color: { argb: 'DDDDDD' } },
@@ -6998,38 +6998,56 @@ function gpDoExport() {
 
         // ── Data rows ────────────────────────────────────────────────────
         rows.forEach((r, ri) => {
-          const isAlt   = ri % 2 === 1;
-          const bgArgb  = isAlt ? C_ALT : C_WHITE;
+          const bgArgb  = C_WHITE;
           const days    = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
           const daysStr = days === null ? '\u221e' : days;
           const daysColor = days !== null && days < 14 ? C_DAYS_RED
                           : days !== null && days < 30 ? C_DAYS_AMBER
                           : C_DARK;
 
-          // Build remarks in plain natural language
+          // Build remarks — group deliveries by date, add OOS warning if applicable
           let remarksLines = [];
           if (r.deliveries && r.deliveries.length > 0) {
+            // Group by date
+            const grouped = new Map();
             r.deliveries.forEach(dv => {
-              const daysTo    = Math.max(0, (dv.date - now) / 86400000);
+              const key = dv.date.toISOString().slice(0,10);
+              if (!grouped.has(key)) grouped.set(key, { date: dv.date, qty: 0 });
+              grouped.get(key).qty += dv.qty;
+            });
+            let runningStock = r.stock;
+            grouped.forEach(({ date: dvDate, qty: totalQty }) => {
+              const daysTo    = Math.max(0, (dvDate - now) / 86400000);
               const stockAtDv = Math.max(0, Math.round(r.stock - r.adsScaled * daysTo));
-              const total     = stockAtDv + dv.qty;
+              const total     = stockAtDv + totalQty;
               const dcAfter   = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : null;
-              const dateStr   = dv.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+              const dateStr   = dvDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
               const fmtN      = n => n.toLocaleString();
-              // "When 420 pcs arrive on June 30, we will have 72 pcs left + 420 pcs incoming = 492 pcs total \u2192 51 days of stock"
+              // OOS warning: will we run out before this delivery?
+              const oosBeforeDelivery = r.adsScaled > 0 && stockAtDv <= 0 && daysTo > 0;
+              const oosDays = r.adsScaled > 0 ? Math.floor(r.stock / r.adsScaled) : null;
+              const oosDate = oosDays !== null && oosDays < daysTo
+                ? new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+                : null;
+              if (oosBeforeDelivery && oosDate) {
+                remarksLines.push('\u26a0\ufe0f OOS around ' + oosDate + ' — ' + Math.round(daysTo - oosDays) + ' days without stock before delivery arrives');
+              }
               remarksLines.push(
-                'When ' + fmtN(dv.qty) + ' pcs arrive on ' + dateStr + ', we will have '
-                + fmtN(stockAtDv) + ' pcs left + ' + fmtN(dv.qty) + ' pcs incoming = '
-                + fmtN(total) + ' pcs total'
+                'When ' + fmtN(totalQty) + ' pcs arrive on ' + dateStr + ':\n'
+                + '  ' + fmtN(stockAtDv) + ' pcs left + ' + fmtN(totalQty) + ' pcs incoming\n'
+                + '  = ' + fmtN(total) + ' pcs total'
                 + (dcAfter !== null ? ' \u2192 ' + dcAfter + ' days of stock' : '')
               );
             });
+          } else if (r.adsScaled > 0 && r.stock > 0) {
+            const oosDays = Math.floor(r.stock / r.adsScaled);
+            const oosDate = new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+            remarksLines.push('No upcoming delivery. Stock runs out around ' + oosDate + ' (' + oosDays + ' days).');
           }
           const remarksText = remarksLines.join('\n');
-          const lineCount   = Math.max(1, remarksLines.length);
-
+          const lineCount   = remarksText ? remarksText.split('\n').length : 1;
           const dataRow = ws.getRow(currentRow);
-          dataRow.height = Math.max(16, lineCount * 14 + 4);
+          dataRow.height = Math.max(16, lineCount * 13 + 6);
 
           const borderStyle = { style: 'thin', color: { argb: 'E0E0E0' } };
           const sideBorder  = { right: borderStyle, bottom: borderStyle };
@@ -7047,7 +7065,7 @@ function gpDoExport() {
           bCell.value = r.stock;
           bCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
           bCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          bCell.alignment = { vertical: 'top', horizontal: 'right' };
+          bCell.alignment = { vertical: 'top', horizontal: 'center' };
           bCell.border = sideBorder;
           bCell.numFmt = '#,##0';
 
@@ -7056,7 +7074,7 @@ function gpDoExport() {
           cCell.value = r.adsBase;
           cCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
           cCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          cCell.alignment = { vertical: 'top', horizontal: 'right' };
+          cCell.alignment = { vertical: 'top', horizontal: 'center' };
           cCell.border = sideBorder;
           cCell.numFmt = '0.0';
 
@@ -7065,7 +7083,7 @@ function gpDoExport() {
           dCell.value = r.adsScaled;
           dCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
           dCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          dCell.alignment = { vertical: 'top', horizontal: 'right' };
+          dCell.alignment = { vertical: 'top', horizontal: 'center' };
           dCell.border = sideBorder;
           dCell.numFmt = '0.0';
 
@@ -7074,7 +7092,7 @@ function gpDoExport() {
           eCell.value = days !== null ? days : '\u221e';
           eCell.font  = { name: FONT_NAME, size: 10, bold: days !== null && days < 30, color: { argb: daysColor } };
           eCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          eCell.alignment = { vertical: 'top', horizontal: 'right' };
+          eCell.alignment = { vertical: 'top', horizontal: 'center' };
           eCell.border = sideBorder;
 
           // F: Remarks
