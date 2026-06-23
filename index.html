@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
   :root {
     --lavender: #C9BDD4;
@@ -6906,138 +6907,209 @@ function gpDoExport() {
   const selectedSkus = new Set([...document.querySelectorAll('.gp-export-product-check:checked')].map(cb => cb.value));
   if (!selectedSkus.size) { alert('Please select at least one product.'); return; }
   gpCloseExportModal();
-  try {
-    const XLSX = window.XLSX; if (!XLSX) throw new Error('SheetJS not available');
-    const wb = XLSX.utils.book_new();
-    const ADS_WINDOWS = [3, 5, 7, 14];
-    const DARK_BLUE   = { fgColor: { rgb: '1F4E79' } };  // scenario header bg
-    const MID_BLUE    = { fgColor: { rgb: '2E75B6' } };  // col header bg
-    const ALT_ROW     = { fgColor: { rgb: 'D6E4F0' } };  // alternating row
-    const WHITE_ROW   = { fgColor: { rgb: 'FFFFFF' } };
-    const RED_FONT    = { rgb: 'C0392B' };
-    const AMBER_FONT  = { rgb: 'B7770D' };
-    const WHITE_FONT  = { rgb: 'FFFFFF' };
-    const DARK_FONT   = { rgb: '1A1A1A' };
 
-    function hStyle(bgFill, fontColor, bold, sz) {
-      return { fill:{patternType:'solid',fgColor:bgFill}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:sz||11,name:'Calibri'}, alignment:{vertical:'center',horizontal:'left',wrapText:false} };
-    }
-    function cellStyle(bgFill, fontColor, bold, wrap, sz) {
-      return { fill:{patternType:'solid',fgColor:bgFill||{rgb:'FFFFFF'}}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:sz||11,name:'Calibri'}, alignment:{vertical:'top',horizontal:'left',wrapText:!!wrap} };
-    }
-    function numStyle(bgFill, fontColor, bold) {
-      return { fill:{patternType:'solid',fgColor:bgFill||{rgb:'FFFFFF'}}, font:{bold:!!bold,color:{rgb:fontColor||'1A1A1A'},sz:11,name:'Calibri'}, alignment:{vertical:'top',horizontal:'right'} };
-    }
+  // Use ExcelJS for full styling support
+  if (typeof ExcelJS === 'undefined') {
+    alert('ExcelJS not loaded yet — please wait a moment and try again.');
+    return;
+  }
+
+  const ADS_WINDOWS = [3, 5, 7, 14];
+  const now = Date.now();
+
+  // Colours matching the reference screenshot exactly
+  const C_SCENARIO_BG  = '1F4E79'; // dark navy — scenario header
+  const C_COL_HEADER   = '2E75B6'; // medium blue — column headers
+  const C_WHITE        = 'FFFFFF';
+  const C_ALT          = 'DCE6F1'; // light blue — alternate rows
+  const C_DAYS_RED     = 'C0392B';
+  const C_DAYS_AMBER   = 'B7770D';
+  const C_DARK         = '1A1A1A';
+  const C_REMARK       = '555555';
+  const FONT_NAME      = 'Calibri';
+
+  function scenarioBg(multiplier) {
+    // All scenario headers use the same dark navy to match screenshot
+    return C_SCENARIO_BG;
+  }
+
+  async function buildWorkbook() {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Facelove Cosmetics';
+    wb.created = new Date();
 
     ADS_WINDOWS.forEach(adsDays => {
-      // Each sheet: 3 scenarios stacked with a blank row between
-      const wsData = [];
-      const cellStyles = []; // parallel array of style per row
-      const merges = [];
-      const rowHeights = [];
+      const ws = wb.addWorksheet(adsDays + 'd ADS');
 
-      // Sheet title row
-      wsData.push(['Facelove Cosmetics — Growth Projection Report', '', '', '', '', '']);
-      cellStyles.push([hStyle(DARK_BLUE,'FFFFFF',true,14),null,null,null,null,null]);
-      merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
-      rowHeights.push(22);
+      // Column widths
+      ws.columns = [
+        { width: 38 }, // A Product Name
+        { width: 18 }, // B Current Inventory
+        { width: 20 }, // C Avg Daily Sales
+        { width: 18 }, // D Projected ADS
+        { width: 14 }, // E Days of Stock
+        { width: 64 }, // F Remarks
+      ];
 
-      // Subtitle
-      wsData.push(['ADS Window: ' + adsDays + 'd   |   Generated: ' + new Date().toLocaleDateString('en-GB'), '', '', '', '', '']);
-      cellStyles.push([hStyle(DARK_BLUE,'D6E4F0',false,10),null,null,null,null,null]);
-      merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
-      rowHeights.push(16);
+      let currentRow = 1;
 
-      wsData.push(['','','','','','']); cellStyles.push([]); rowHeights.push(6);
-
-      GP_SCENARIOS.forEach(sc => {
+      GP_SCENARIOS.forEach((sc, si) => {
         const rows = gpBuildProducts(sc.multiplier, adsDays).filter(r => selectedSkus.has(r.sku));
 
-        // Scenario header row
-        wsData.push(['Scenario: ' + sc.label + '  (ADS \xd7 ' + sc.multiplier + ')', '', '', '', '', '']);
-        cellStyles.push([hStyle(DARK_BLUE,'FFFFFF',true,12),null,null,null,null,null]);
-        merges.push({ s:{r:wsData.length-1,c:0}, e:{r:wsData.length-1,c:5} });
-        rowHeights.push(18);
+        // ── Scenario header row ──────────────────────────────────────────
+        const scRow = ws.getRow(currentRow);
+        scRow.height = 20;
+        const scCell = scRow.getCell(1);
+        scCell.value = 'Scenario: ' + sc.label + '  (ADS \u00d7 ' + sc.multiplier + ')';
+        scCell.font  = { name: FONT_NAME, size: 11, bold: true, color: { argb: C_WHITE } };
+        scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: scenarioBg(sc.multiplier) } };
+        scCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        // Fill all 6 cells same colour + merge
+        for (let c = 2; c <= 6; c++) {
+          const cell = scRow.getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: scenarioBg(sc.multiplier) } };
+        }
+        ws.mergeCells(currentRow, 1, currentRow, 6);
+        currentRow++;
 
-        // Column headers
-        wsData.push(['Product Name', 'Current Inventory', 'Avg Daily Sales (' + adsDays + 'd)', 'Projected ADS (\xd7' + sc.multiplier + ')', 'Days of Stock', 'Remarks']);
-        cellStyles.push([
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-          hStyle(MID_BLUE,'FFFFFF',true,11),
-        ]);
-        rowHeights.push(16);
+        // ── Column header row ────────────────────────────────────────────
+        const hRow = ws.getRow(currentRow);
+        hRow.height = 16;
+        const colHeaders = [
+          'Product Name',
+          'Current Inventory',
+          'Avg Daily Sales (' + adsDays + 'd)',
+          'Projected ADS (\u00d7' + sc.multiplier + ')',
+          'Days of Stock',
+          'Remarks',
+        ];
+        colHeaders.forEach((h, ci) => {
+          const cell = hRow.getCell(ci + 1);
+          cell.value = h;
+          cell.font  = { name: FONT_NAME, size: 10, bold: true, color: { argb: C_WHITE } };
+          cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_COL_HEADER } };
+          cell.alignment = { vertical: 'middle', horizontal: ci === 0 || ci === 5 ? 'left' : 'right' };
+          cell.border = {
+            bottom: { style: 'thin', color: { argb: 'BBBBBB' } },
+            right:  { style: 'thin', color: { argb: 'DDDDDD' } },
+          };
+        });
+        currentRow++;
 
-        // Data rows
+        // ── Data rows ────────────────────────────────────────────────────
         rows.forEach((r, ri) => {
-          const isAlt = ri % 2 === 1;
-          const bg = isAlt ? ALT_ROW : WHITE_ROW;
-          const days = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
-          const daysVal = days === null ? '\u221e' : days;
-          const daysFontColor = days !== null && days < 14 ? RED_FONT.rgb : days !== null && days < 30 ? AMBER_FONT.rgb : DARK_FONT.rgb;
-          const daysBold = days !== null && days < 30;
+          const isAlt   = ri % 2 === 1;
+          const bgArgb  = isAlt ? C_ALT : C_WHITE;
+          const days    = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
+          const daysStr = days === null ? '\u221e' : days;
+          const daysColor = days !== null && days < 14 ? C_DAYS_RED
+                          : days !== null && days < 30 ? C_DAYS_AMBER
+                          : C_DARK;
 
-          // Build clean remarks text
-          let remarksText = '';
+          // Build remarks in plain natural language
+          let remarksLines = [];
           if (r.deliveries && r.deliveries.length > 0) {
-            const now = Date.now();
-            remarksText = r.deliveries.map(dv => {
-              const daysTo = Math.max(0, (dv.date - now) / 86400000);
-              const stockAtDv = Math.max(0, r.stock - r.adsScaled * daysTo);
-              const total = stockAtDv + dv.qty;
-              const dcAfter = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : '\u221e';
-              const rel = Math.round(daysTo);
-              const dateStr = dv.date.toLocaleDateString('en-GB', {day:'2-digit',month:'short'});
-              return 'Before ' + dateStr + ' delivery (' + fmtNum(dv.qty) + ' pcs): '
-                + fmtNum(Math.round(stockAtDv)) + ' left  \u2192  '
-                + fmtNum(Math.round(total)) + ' pcs on delivery day = ' + dcAfter + 'd cover';
-            }).join('\n');
+            r.deliveries.forEach(dv => {
+              const daysTo    = Math.max(0, (dv.date - now) / 86400000);
+              const stockAtDv = Math.max(0, Math.round(r.stock - r.adsScaled * daysTo));
+              const total     = stockAtDv + dv.qty;
+              const dcAfter   = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : null;
+              const dateStr   = dv.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+              const fmtN      = n => n.toLocaleString();
+              // "When 420 pcs arrive on June 30, we will have 72 pcs left + 420 pcs incoming = 492 pcs total \u2192 51 days of stock"
+              remarksLines.push(
+                'When ' + fmtN(dv.qty) + ' pcs arrive on ' + dateStr + ', we will have '
+                + fmtN(stockAtDv) + ' pcs left + ' + fmtN(dv.qty) + ' pcs incoming = '
+                + fmtN(total) + ' pcs total'
+                + (dcAfter !== null ? ' \u2192 ' + dcAfter + ' days of stock' : '')
+              );
+            });
           }
+          const remarksText = remarksLines.join('\n');
+          const lineCount   = Math.max(1, remarksLines.length);
 
-          // Count remark lines for row height
-          const remarkLines = remarksText ? remarksText.split('\n').length : 1;
-          rowHeights.push(Math.max(18, remarkLines * 16));
+          const dataRow = ws.getRow(currentRow);
+          dataRow.height = Math.max(16, lineCount * 14 + 4);
 
-          wsData.push([r.name, r.stock, r.adsBase, r.adsScaled, daysVal, remarksText]);
-          cellStyles.push([
-            cellStyle(bg, DARK_FONT.rgb, false, false),
-            numStyle(bg, DARK_FONT.rgb, false),
-            numStyle(bg, DARK_FONT.rgb, false),
-            numStyle(bg, DARK_FONT.rgb, false),
-            numStyle(bg, daysFontColor, daysBold),
-            cellStyle(bg, '555555', false, true, 10),
-          ]);
+          const borderStyle = { style: 'thin', color: { argb: 'E0E0E0' } };
+          const sideBorder  = { right: borderStyle, bottom: borderStyle };
+
+          // A: Product Name
+          const aCell = dataRow.getCell(1);
+          aCell.value = r.name;
+          aCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          aCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          aCell.alignment = { vertical: 'top', horizontal: 'left' };
+          aCell.border = sideBorder;
+
+          // B: Current Inventory
+          const bCell = dataRow.getCell(2);
+          bCell.value = r.stock;
+          bCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          bCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          bCell.alignment = { vertical: 'top', horizontal: 'right' };
+          bCell.border = sideBorder;
+          bCell.numFmt = '#,##0';
+
+          // C: Base ADS
+          const cCell = dataRow.getCell(3);
+          cCell.value = r.adsBase;
+          cCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          cCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          cCell.alignment = { vertical: 'top', horizontal: 'right' };
+          cCell.border = sideBorder;
+          cCell.numFmt = '0.0';
+
+          // D: Projected ADS
+          const dCell = dataRow.getCell(4);
+          dCell.value = r.adsScaled;
+          dCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          dCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          dCell.alignment = { vertical: 'top', horizontal: 'right' };
+          dCell.border = sideBorder;
+          dCell.numFmt = '0.0';
+
+          // E: Days of Stock
+          const eCell = dataRow.getCell(5);
+          eCell.value = days !== null ? days : '\u221e';
+          eCell.font  = { name: FONT_NAME, size: 10, bold: days !== null && days < 30, color: { argb: daysColor } };
+          eCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          eCell.alignment = { vertical: 'top', horizontal: 'right' };
+          eCell.border = sideBorder;
+
+          // F: Remarks
+          const fCell = dataRow.getCell(6);
+          fCell.value = remarksText || '';
+          fCell.font  = { name: FONT_NAME, size: 9.5, color: { argb: C_REMARK } };
+          fCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+          fCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+          fCell.border = sideBorder;
+
+          currentRow++;
         });
 
-        // Blank spacer
-        wsData.push(['','','','','','']); cellStyles.push([]); rowHeights.push(8);
+        // Spacer row between scenarios
+        if (si < GP_SCENARIOS.length - 1) {
+          ws.getRow(currentRow).height = 8;
+          currentRow++;
+        }
       });
-
-      // Build worksheet
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-      // Apply styles cell by cell
-      const cols = ['A','B','C','D','E','F'];
-      cellStyles.forEach((rowStyle, ri) => {
-        cols.forEach((col, ci) => {
-          const ref = col + (ri + 1);
-          if (!ws[ref]) ws[ref] = { t:'s', v:'' };
-          if (rowStyle[ci]) ws[ref].s = rowStyle[ci];
-        });
-      });
-
-      ws['!cols'] = [{wch:38},{wch:18},{wch:18},{wch:18},{wch:14},{wch:65}];
-      ws['!merges'] = merges;
-      ws['!rows'] = rowHeights.map(h => ({hpt: h}));
-
-      XLSX.utils.book_append_sheet(wb, ws, adsDays + 'd ADS');
     });
 
-    XLSX.writeFile(wb, 'Facelove_Growth_Projection_' + new Date().toISOString().slice(0,10) + '.xlsx');
-  } catch(e) { console.error('Export error:', e); alert('Export failed: ' + e.message); }
+    // Write to buffer and trigger download
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement('a');
+    a.href       = url;
+    a.download   = 'Facelove_Growth_Projection_' + new Date().toISOString().slice(0,10) + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  buildWorkbook().catch(e => { console.error('Export error:', e); alert('Export failed: ' + e.message); });
 }
 
 
