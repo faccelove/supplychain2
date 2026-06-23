@@ -6953,7 +6953,12 @@ function gpDoExport() {
 
       let currentRow = 1;
 
-      GP_SCENARIOS.forEach((sc, si) => {
+      const ALL_SCENARIOS = [
+        { label: 'Current Sales (Base)', short: '×1.00', multiplier: 1.00, color: '243F60' },
+        ...GP_SCENARIOS
+      ];
+
+      ALL_SCENARIOS.forEach((sc, si) => {
         const rows = gpBuildProducts(sc.multiplier, adsDays).filter(r => selectedSkus.has(r.sku));
 
         // ── Scenario header row ──────────────────────────────────────────
@@ -6962,12 +6967,12 @@ function gpDoExport() {
         const scCell = scRow.getCell(1);
         scCell.value = 'Scenario: ' + sc.label + '  (ADS \u00d7 ' + sc.multiplier + ')';
         scCell.font  = { name: FONT_NAME, size: 11, bold: true, color: { argb: C_WHITE } };
-        scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: scenarioBg(sc.multiplier) } };
+        scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
         scCell.alignment = { vertical: 'middle', horizontal: 'center' };
         // Fill all 6 cells same colour + merge
         for (let c = 2; c <= 6; c++) {
           const cell = scRow.getCell(c);
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: scenarioBg(sc.multiplier) } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
         }
         ws.mergeCells(currentRow, 1, currentRow, 6);
         currentRow++;
@@ -7113,7 +7118,7 @@ function gpDoExport() {
         });
 
         // Spacer row between scenarios
-        if (si < GP_SCENARIOS.length - 1) {
+        if (si < ALL_SCENARIOS.length - 1) {
           ws.getRow(currentRow).height = 8;
           currentRow++;
         }
