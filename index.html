@@ -4616,9 +4616,6 @@ function getProductRollup() {
     else if (p.adsN === 0) p.status = 'healthy';
     else if (p.daysImmediate < reliefDays) p.status = 'critical';
     else if (p.daysTotal <= REORDER_DAYS) p.status = 'reorder';
-    // Product looks "healthy" on total stock but current stock alone would
-    // normally trigger a reorder — it's only saved by in-production units.
-    // Flag it as pipeline so it stays visible in the reorder banner.
     else if (p.inProductionQty > 0 && p.daysImmediate <= REORDER_DAYS) p.status = 'pipeline';
     else p.status = 'healthy';
 
@@ -4902,7 +4899,7 @@ function getCombinedWarehouseReorder() {
       ads7: base.ads7, ads14: base.ads14,
       inProductionQty: base.inProductionQty,
       soonestPromise: base.soonestPromise,
-      daysImmediate, daysTotal,
+      daysImmediate, daysTotal, daysToArrival,
       status
     };
   }).filter(p => {
@@ -5286,7 +5283,15 @@ function buildWarehouseReorderBannerHTML() {
           })()}
         ` : ''}
       </div>
-      <span class="status status-${p.status}">${statusLabel[p.status]}</span>
+      ${p.status === 'pipeline' && p.soonestPromise && p.daysToArrival !== null ? (() => {
+        const nextDate = p.soonestPromise instanceof Date ? p.soonestPromise : parseDate(p.soonestPromise);
+        const daysToArr = Math.round(p.daysToArrival);
+        const oosDays = Math.round(daysToArr - Math.max(0, p.daysImmediate));
+        const deliveryIn = daysToArr === 0 ? 'today' : `in ${daysToArr}d`;
+        return `<span class="status status-pipeline" style="display:block; white-space:normal; text-align:right; line-height:1.35;">
+          Delivery ${deliveryIn}${oosDays > 0 ? `<br><span style="font-size:11px;">OOS ${oosDays}d before arrival</span>` : ''}
+        </span>`;
+      })() : `<span class="status status-${p.status}">${statusLabel[p.status]}</span>`}
     </div>`).join('');
 
   const hasReorder = needsReorder.length > 0;
@@ -10060,9 +10065,17 @@ async function exportReorderReport() {
       para(run(text, { size: 19, color: '4A4A4A', font: 'Arial' }), { spacing: { before: 0, after: 0 } }),
       { fill: bg, width: w }
     );
-    // Empty remarks cell (user fills in)
+    // Remarks cell — pre-filled for pipeline, blank for others (user fills in)
+    let remarksText = '';
+    if (p.status === 'pipeline' && p.soonestPromise && p.daysToArrival !== null) {
+      const nextDate = p.soonestPromise instanceof Date ? p.soonestPromise : new Date(p.soonestPromise);
+      const daysToArr = Math.round(p.daysToArrival);
+      const oosDays = Math.round(daysToArr - Math.max(0, p.daysImmediate));
+      const deliveryLabel = nextDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      remarksText = `Delivery in ${daysToArr}d (${deliveryLabel})${oosDays > 0 ? ` · OOS ${oosDays}d before arrival` : ''}`;
+    }
     const remarksCell = cell(
-      para(run('', { size: 19, font: 'Arial' }), { spacing: { before: 0, after: 0 } }),
+      para(run(remarksText, { size: 19, color: remarksText ? '5E7A93' : '4A4A4A', font: 'Arial' }), { spacing: { before: 0, after: 0 } }),
       { fill: bg, width: 2200 }
     );
     // Checkbox cell — uses an actual Word checkbox content control
@@ -10083,10 +10096,10 @@ async function exportReorderReport() {
   }).join('');
 
   const summaryParts = [
-    outCount      > 0 ? `${outCount} Out of Stock`      : '',
-    criticalCount > 0 ? `${criticalCount} Critical`      : '',
-    reorderCount  > 0 ? `${reorderCount} Reorder Soon`  : '',
-    pipelineCount > 0 ? `${pipelineCount} In Pipeline`  : '',
+    outCount      > 0 ? `${outCount} Out of Stock`     : '',
+    criticalCount > 0 ? `${criticalCount} Critical`     : '',
+    reorderCount  > 0 ? `${reorderCount} Reorder Soon` : '',
+    pipelineCount > 0 ? `${pipelineCount} In Pipeline` : '',
   ].filter(Boolean).join('   ·   ');
 
   const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
