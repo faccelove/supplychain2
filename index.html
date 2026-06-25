@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
   :root {
     --lavender: #C9BDD4;
@@ -3591,7 +3590,6 @@
     <button class="nav-item" data-view="dashboard"><span class="nav-emoji">📊</span> Analytics Dashboard</button>
     <button class="nav-item" data-view="sales"><span class="nav-emoji">📈</span> Avg Daily Sales <span class="nav-count" id="nav-count-sales">0</span></button>
     <button class="nav-item" data-view="production"><span class="nav-emoji">🏭</span> Current Production <span class="nav-count" id="nav-count-prod">0</span></button>
-    <button class="nav-item" data-view="growthProjection"><span class="nav-emoji">🚀</span> Growth Projection</button>
     <button class="nav-item" data-view="productDetails"><span class="nav-emoji">🧴</span> Product Details <span class="nav-count" id="nav-count-pdet">0</span></button>
     <button class="nav-item" data-view="suppliers"><span class="nav-emoji">🤝</span> Suppliers <span class="nav-count" id="nav-count-sup">0</span></button>
     <button class="nav-item" data-view="documents"><span class="nav-emoji">📁</span> POs &amp; Invoices <span class="nav-count" id="nav-count-docs">0</span></button>
@@ -3819,7 +3817,7 @@ function dashFilter(term) {
   const hiddenSkus = Array.isArray(state.dashboardHiddenSkus) ? state.dashboardHiddenSkus : [];
   const hiddenSet  = new Set(hiddenSkus);
   const t = term.trim().toLowerCase();
-  const statusOrder = { critical: 0, out: 1, reorder: 2, healthy: 3 };
+  const statusOrder = { critical: 0, out: 1, reorder: 2, pipeline: 3, healthy: 4 };
   const visible = products
     .filter(p => !hiddenSet.has(p.sku))
     .filter(p => !t || p.name.toLowerCase().includes(t) || p.sku.toLowerCase().includes(t))
@@ -3830,6 +3828,7 @@ function dashFilter(term) {
     const barPct = Math.min(100, Math.max(2, (p.daysTotal / 180) * 100));
     const barColor = p.status === 'healthy' ? 'var(--status-healthy)'
                    : p.status === 'reorder' ? 'var(--status-reorder)'
+                   : p.status === 'pipeline' ? 'var(--status-pipeline)'
                    : p.status === 'critical' ? 'var(--status-critical)'
                    : 'var(--status-out)';
     let actionBtn;
@@ -3844,13 +3843,13 @@ function dashFilter(term) {
     const inProdCell = p.inProductionQty > 0
       ? '<div>' + fmtNum(p.inProductionQty) + '</div>' + (p.soonestPromise ? '<div class="pipeline-meta">' + escapeHtml(fmtDateRelative(p.soonestPromise)) + '</div>' : '')
       : '<span style="color:var(--ink-mute)">\u2014</span>';
-    const statusLabel = { healthy:'Healthy', reorder:'Reorder Now', critical:'Critical', out:'Out of Stock' }[p.status];
+    const statusLabel = { healthy:'Healthy', reorder:'Reorder Now', critical:'Critical', out:'Out of Stock', pipeline:'In Pipeline' }[p.status];
     rows += '<tr>'
       + '<td class="product-cell">' + escapeHtml(p.name) + '<span class="sku-tag">' + escapeHtml(p.sku) + '</span></td>'
       + '<td class="numeric"><input type="number" class="stock-edit" value="' + p.readyStock + '" min="0" data-sku="' + escapeAttr(p.sku) + '" data-product-name="' + escapeAttr(p.name) + '" onclick="this.select()"></td>'
       + '<td class="numeric">' + inProdCell + '</td>'
       + '<td class="numeric"><strong style="color:var(--ink)">' + p.adsN.toFixed(1) + '</strong></td>'
-      + '<td class="days-cell">' + renderDaysOfCoverBlock(p.daysImmediate, p.daysTotal, p.inProductionQty, p.soonestPromise, p.batches, p.adsN, p.readyStock, p.stockAtDelivery, p.stockOnDeliveryDay) + '<div class="days-bar"><div class="days-bar-fill" style="width:' + barPct + '%;background:' + barColor + ';"></div></div></td>'
+      + '<td class="days-cell">' + renderDaysOfCoverBlock(p.daysImmediate, p.daysTotal, p.inProductionQty, p.soonestPromise, p.batches, p.adsN) + '<div class="days-bar"><div class="days-bar-fill" style="width:' + barPct + '%;background:' + barColor + ';"></div></div></td>'
       + '<td><span class="status status-' + p.status + '">' + statusLabel + '</span></td>'
       + '<td>' + actionBtn + '</td>'
       + '</tr>';
@@ -4187,12 +4186,6 @@ function renderDeliveryBreakdown(batches, ads, daysImmediate) {
   const todayMs = Date.now();
   let cumulativeQty = 0;
   const rows = sorted.map(g => {
-    // Stock remaining just before this delivery arrives
-    const daysToThisDelivery = g.date ? Math.max(0, (g.date - todayMs) / 86400000) : null;
-    const stockBeforeDelivery = (safeAds > 0 && daysToThisDelivery !== null)
-      ? Math.max(0, (+daysImmediate || 0) * safeAds - safeAds * daysToThisDelivery + cumulativeQty)
-      : null;
-    // Fallback: days of cover before this delivery (old behavior)
     const daysBefore = safeAds > 0
       ? (+daysImmediate || 0) + (cumulativeQty / safeAds)
       : Infinity;
@@ -4216,12 +4209,8 @@ function renderDeliveryBreakdown(batches, ads, daysImmediate) {
     // than the wait for it, there's a potential out-of-stock window.
     const warn = isFinite(daysBefore) && daysFromNow != null && daysFromNow > 0 && daysBefore < daysFromNow;
 
-    const stockLabel = stockBeforeDelivery !== null
-      ? `${fmtNum(Math.round(stockBeforeDelivery))} pcs left`
-      : fmtDays(daysBefore);
-
     return `<div class="doc-breakdown-row${warn ? ' dbr-warn' : ''}" title="${warn ? 'Possible stockout before this delivery — cover is shorter than the wait' : ''}">
-      🏭 Before ${escapeHtml(dateLabel)}: <span class="dbr-days">${stockLabel}</span>${rel ? ` · <span class="dbr-rel">${escapeHtml(rel)}</span>` : ''}
+      🏭Before ${escapeHtml(dateLabel)} Delivery: <span class="dbr-days">${fmtDays(daysBefore)} of stock left</span>${rel ? ` · <span class="dbr-rel">${escapeHtml(rel)}</span>` : ''}
     </div>`;
   }).join('');
 
@@ -4243,7 +4232,7 @@ function renderDeliveryBreakdown(batches, ads, daysImmediate) {
  *       OR a single "next delivery: [date]" remark.
  * Returns an HTML string. Intentionally compact so it works in a table cell.
  */
-function renderDaysOfCoverBlock(daysImmediate, daysTotal, inProductionQty, soonestPromise, batches, ads, stock, stockAtDelivery, stockOnDeliveryDay) {
+function renderDaysOfCoverBlock(daysImmediate, daysTotal, inProductionQty, soonestPromise, batches, ads, stock) {
   // Formula breakdown dropdown (hidden by default, click to expand)
   const formulaHtml = (stock != null && ads > 0) ? `
     <details class="doc-formula-details">
@@ -4261,37 +4250,17 @@ function renderDaysOfCoverBlock(daysImmediate, daysTotal, inProductionQty, soone
           <span class="doc-formula-label">= Days of Cover</span>
           <span class="doc-formula-val">${Math.floor(daysImmediate)}</span>
         </div>
-        ${inProductionQty > 0 && stockAtDelivery != null ? `
-        <div class="doc-formula-row" style="margin-top:6px; padding-top:6px; border-top: 1px dashed var(--line);">
-          <span class="doc-formula-label">Stock on delivery day</span>
-          <span class="doc-formula-val">${fmtNum(Math.round(stockAtDelivery))}</span>
-        </div>
-        <div class="doc-formula-row">
-          <span class="doc-formula-label">+ Incoming</span>
-          <span class="doc-formula-val">${fmtNum(inProductionQty)}</span>
-        </div>
-        <div class="doc-formula-row">
-          <span class="doc-formula-label">= Total on delivery day</span>
-          <span class="doc-formula-val">${fmtNum(Math.round(stockOnDeliveryDay))}</span>
-        </div>
-        <div class="doc-formula-row doc-formula-divider">
-          <span class="doc-formula-label">÷ Daily Sales</span>
-          <span class="doc-formula-val">${ads.toFixed(1)}</span>
-        </div>
-        <div class="doc-formula-row doc-formula-result">
-          <span class="doc-formula-label">= Cover from delivery</span>
-          <span class="doc-formula-val">${Math.floor(daysTotal)}</span>
-        </div>` : inProductionQty > 0 ? `
+        ${inProductionQty > 0 ? `
         <div class="doc-formula-row" style="margin-top:6px; padding-top:6px; border-top: 1px dashed var(--line);">
           <span class="doc-formula-label">+ In Production</span>
           <span class="doc-formula-val">${fmtNum(inProductionQty)}</span>
         </div>
-        <div class="doc-formula-row doc-formula-divider">
+        <div class="doc-formula-row">
           <span class="doc-formula-label">÷ Daily Sales</span>
           <span class="doc-formula-val">${ads.toFixed(1)}</span>
         </div>
         <div class="doc-formula-row doc-formula-result">
-          <span class="doc-formula-label">= Cover from delivery</span>
+          <span class="doc-formula-label">= Incl. Prod</span>
           <span class="doc-formula-val">${Math.floor(daysTotal)}</span>
         </div>` : ''}
       </div>
@@ -4305,16 +4274,11 @@ function renderDaysOfCoverBlock(daysImmediate, daysTotal, inProductionQty, soone
     ${formulaHtml}`;
   if (inProductionQty > 0) {
     const breakdown = renderDeliveryBreakdown(batches, ads, daysImmediate);
-    // Label: show "X left + Y incoming = Z on delivery day" if we have the data
-    const inclLabel = stockAtDelivery != null
-      ? `${fmtNum(Math.round(stockAtDelivery))} left + ${fmtNum(inProductionQty)} in = ${fmtNum(Math.round(stockOnDeliveryDay))}`
-      : null;
     html += `
       <div class="doc-line doc-line-prod">
-        <span class="doc-label">On delivery day:</span>
+        <span class="doc-label">Incl. Prod:</span>
         <span class="doc-value">${fmtDays(daysTotal)}</span>
-      </div>
-      ${inclLabel ? `<div class="doc-next-delivery" style="font-size:0.78em;color:var(--ink-mute);">${inclLabel} pcs</div>` : ''}`;
+      </div>`;
     if (breakdown) {
       html += breakdown;
     } else {
@@ -4324,6 +4288,8 @@ function renderDaysOfCoverBlock(daysImmediate, daysTotal, inProductionQty, soone
       const nextStr = nextDate ? fmtDateDisplay(nextDate) : null;
       if (nextStr) {
         const days = Math.round((nextDate - Date.now()) / 86400000);
+        // Only show the "next delivery" hint if the promise date hasn't passed yet —
+        // an overdue PO is presumably either fulfilled or being chased separately.
         if (days >= 0) {
           const rel = days === 0 ? 'today' : `in ${days}d`;
           html += `<div class="doc-next-delivery">next delivery: ${escapeHtml(nextStr)} · ${rel}</div>`;
@@ -4642,29 +4608,18 @@ function getProductRollup() {
     p.totalStock = p.readyStock + p.inProductionQty;
     // Days of cover & status now use the currently selected ADS window (adsN)
     p.daysImmediate = p.adsN > 0 ? p.readyStock / p.adsN : Infinity;
+    p.daysTotal     = p.adsN > 0 ? p.totalStock / p.adsN : Infinity;
     p.daysToArrival = p.soonestPromise ? Math.max(0, (p.soonestPromise - Date.now()) / 86400000) : null;
-    // Stock remaining on delivery day = readyStock - (ADS × daysToArrival), floored at 0
-    // Then add incoming production qty to get total on delivery day
-    // daysTotal = days of cover FROM delivery day onward (stock on delivery day / ADS)
-    if (p.adsN > 0 && p.inProductionQty > 0 && p.daysToArrival !== null) {
-      p.stockAtDelivery = Math.max(0, p.readyStock - p.adsN * p.daysToArrival);
-      p.stockOnDeliveryDay = p.stockAtDelivery + p.inProductionQty;
-      p.daysTotal = p.stockOnDeliveryDay / p.adsN;
-    } else if (p.adsN > 0) {
-      p.stockAtDelivery = null;
-      p.stockOnDeliveryDay = null;
-      p.daysTotal = p.inProductionQty > 0 ? p.totalStock / p.adsN : p.daysImmediate;
-    } else {
-      p.stockAtDelivery = null;
-      p.stockOnDeliveryDay = null;
-      p.daysTotal = Infinity;
-    }
     const reliefDays = p.daysToArrival !== null ? p.daysToArrival : p.leadDays;
 
     if (p.readyStock <= 0 && p.inProductionQty <= 0) p.status = 'out';
     else if (p.adsN === 0) p.status = 'healthy';
     else if (p.daysImmediate < reliefDays) p.status = 'critical';
     else if (p.daysTotal <= REORDER_DAYS) p.status = 'reorder';
+    // Product looks "healthy" on total stock but current stock alone would
+    // normally trigger a reorder — it's only saved by in-production units.
+    // Flag it as pipeline so it stays visible in the reorder banner.
+    else if (p.inProductionQty > 0 && p.daysImmediate <= REORDER_DAYS) p.status = 'pipeline';
     else p.status = 'healthy';
 
     p.runoutDate = (p.adsN > 0 && isFinite(p.daysImmediate))
@@ -4752,7 +4707,6 @@ function render() {
   else if (currentView === 'productImprovement')  main.innerHTML = renderProductImprovement();
   else if (currentView === 'inventoryBS')         main.innerHTML = renderWarehouseInventory('bs');
   else if (currentView === 'inventoryDayOne')     main.innerHTML = renderWarehouseInventory('dayone');
-  else if (currentView === 'growthProjection')    main.innerHTML = renderGrowthProjection();
   else if (currentView === 'productDetails')      main.innerHTML = renderProductDetails();
   // Update reorder banner above sub-nav (only visible on warehouse views)
   const onWarehouse = currentView === 'inventoryBS' || currentView === 'inventoryDayOne';
@@ -4928,18 +4882,8 @@ function getCombinedWarehouseReorder() {
     const stock = e.bsQty + e.dayoneQty;
     const totalStock = stock + base.inProductionQty;
     const daysImmediate = base.adsN > 0 ? stock / base.adsN : Infinity;
+    const daysTotal     = base.adsN > 0 ? totalStock / base.adsN : Infinity;
     const daysToArrival = base.soonestPromise ? Math.max(0, (base.soonestPromise - Date.now()) / 86400000) : null;
-    // Stock remaining on delivery day + incoming = total on delivery day
-    let stockAtDelivery = null, stockOnDeliveryDay = null, daysTotal;
-    if (base.adsN > 0 && base.inProductionQty > 0 && daysToArrival !== null) {
-      stockAtDelivery   = Math.max(0, stock - base.adsN * daysToArrival);
-      stockOnDeliveryDay = stockAtDelivery + base.inProductionQty;
-      daysTotal = stockOnDeliveryDay / base.adsN;
-    } else if (base.adsN > 0) {
-      daysTotal = base.inProductionQty > 0 ? totalStock / base.adsN : daysImmediate;
-    } else {
-      daysTotal = Infinity;
-    }
     const reliefDays = daysToArrival !== null ? daysToArrival : base.leadDays;
 
     let status;
@@ -4947,6 +4891,7 @@ function getCombinedWarehouseReorder() {
     else if (base.adsN === 0)                    status = 'healthy';
     else if (daysImmediate < reliefDays)         status = 'critical';
     else if (daysTotal <= REORDER_DAYS)          status = 'reorder';
+    else if (base.inProductionQty > 0 && daysImmediate <= REORDER_DAYS) status = 'pipeline';
     else                                         status = 'healthy';
 
     if (!e.name) e.name = e.sku;
@@ -5297,11 +5242,11 @@ function buildWarehouseReorderBannerHTML() {
   const combined = getCombinedWarehouseReorder();
   if (combined.length === 0) return '';
 
-  const order = { out: 0, critical: 1, reorder: 2, healthy: 3 };
+  const order = { out: 0, critical: 1, reorder: 2, pipeline: 3, healthy: 4 };
   const needsReorder = combined
     .filter(p => p.status !== 'healthy')
     .sort((a, b) => order[a.status] - order[b.status] || a.daysImmediate - b.daysImmediate);
-  const statusLabel = { healthy:'Healthy', reorder:'Reorder', critical:'Critical', out:'Out' };
+  const statusLabel = { healthy:'Healthy', reorder:'Reorder', critical:'Critical', out:'Out', pipeline:'In Pipeline' };
 
   const reorderRows = needsReorder.map(p => `
     <div class="wh-reorder-row">
@@ -6194,7 +6139,7 @@ function renderDashboard() {
     critical: visibleProducts.filter(p => p.status === 'critical' || p.status === 'out').length,
     inProdUnits: visibleProducts.reduce((s, p) => s + p.inProductionQty, 0)
   };
-  const statusOrder = { critical: 0, out: 1, reorder: 2, healthy: 3 };
+  const statusOrder = { critical: 0, out: 1, reorder: 2, pipeline: 3, healthy: 4 };
   visibleProducts.sort((a, b) => statusOrder[a.status] - statusOrder[b.status] || a.daysImmediate - b.daysImmediate);
 
   const _dashTerm = (dashSearch || '').toLowerCase();
@@ -6207,6 +6152,7 @@ function renderDashboard() {
     const barPct = Math.min(100, Math.max(2, (p.daysTotal / 180) * 100));
     const barColor = p.status === 'healthy' ? 'var(--status-healthy)'
                    : p.status === 'reorder' ? 'var(--status-reorder)'
+                   : p.status === 'pipeline' ? 'var(--status-pipeline)'
                    : p.status === 'critical' ? 'var(--status-critical)'
                    : 'var(--status-out)';
     let actionBtn;
@@ -6222,7 +6168,7 @@ function renderDashboard() {
       ? `<div>${fmtNum(p.inProductionQty)}</div>
          ${p.soonestPromise ? `<div class="pipeline-meta">${escapeHtml(fmtDateRelative(p.soonestPromise))}</div>` : ''}`
       : `<span style="color:var(--ink-mute)">—</span>`;
-    const statusLabel = { healthy:'Healthy', reorder:'Reorder Now', critical:'Critical', out:'Out of Stock' }[p.status];
+    const statusLabel = { healthy:'Healthy', reorder:'Reorder Now', critical:'Critical', out:'Out of Stock', pipeline:'In Pipeline' }[p.status];
 
     rows += `
       <tr>
@@ -6234,7 +6180,7 @@ function renderDashboard() {
         <td class="numeric" data-label="In Production">${inProdCell}</td>
         <td class="numeric" data-label="ADS ${adsDays}d"><strong style="color:var(--ink)">${p.adsN.toFixed(1)}</strong></td>
         <td class="days-cell" data-label="Days of Cover" data-sort-value="${isFinite(p.daysImmediate) ? p.daysImmediate : 99999}">
-          ${renderDaysOfCoverBlock(p.daysImmediate, p.daysTotal, p.inProductionQty, p.soonestPromise, p.batches, p.adsN, p.readyStock, p.stockAtDelivery, p.stockOnDeliveryDay)}
+          ${renderDaysOfCoverBlock(p.daysImmediate, p.daysTotal, p.inProductionQty, p.soonestPromise, p.batches, p.adsN)}
           <div class="days-bar"><div class="days-bar-fill" style="width:${barPct}%; background:${barColor};"></div></div>
         </td>
         <td data-label="Status" data-sort-value="${statusOrder[p.status]}"><span class="status status-${p.status}">${statusLabel}</span></td>
@@ -6620,528 +6566,6 @@ function renderSpikeAlert() {
     </details>`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GROWTH PROJECTION TAB
-// ─────────────────────────────────────────────────────────────────────────────
-let gpAdsDays = 3; // global ADS window for this tab
-
-function gpBuildProducts(multiplier, adsDays) {
-  // Build product list from sales + warehouse + inProduction
-  const bySkuSales = new Map();
-  state.sales.forEach(s => {
-    const vals = s.values || [];
-    let ads;
-    if (adsDays === 3)  ads = vals.length >= 3  ? (vals[0]+vals[1]+vals[2])/3           : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
-    else if (adsDays === 5)  ads = vals.length >= 5  ? vals.slice(0,5).reduce((a,b)=>a+b,0)/5  : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
-    else if (adsDays === 7)  ads = vals.length >= 7  ? vals.slice(0,7).reduce((a,b)=>a+b,0)/7  : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
-    else if (adsDays === 14) ads = vals.length >= 14 ? vals.slice(0,14).reduce((a,b)=>a+b,0)/14: vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
-    else ads = vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
-    bySkuSales.set(s.sku, { name: s.name, sku: s.sku, adsBase: Math.round(ads*10)/10 });
-  });
-
-  // Stock from warehouse
-  const stockBySku = new Map();
-  Object.values(state.warehouseInventory || {}).forEach(wh => {
-    Object.values(wh || {}).forEach(section => {
-      if (!Array.isArray(section)) return;
-      section.forEach(item => {
-        const q = Math.max(0, item.quantity || 0);
-        stockBySku.set(item.sku, (stockBySku.get(item.sku)||0) + q);
-      });
-    });
-  });
-
-  // Deliveries from inProduction
-  const deliveriesBySku = new Map();
-  state.inProduction.forEach(po => {
-    (po.lineItems||[]).forEach(li => {
-      const arrival = getBatchArrival(po, li);
-      if (!arrival) return;
-      const sku = li.sku;
-      if (!deliveriesBySku.has(sku)) deliveriesBySku.set(sku, []);
-      deliveriesBySku.get(sku).push({ date: arrival, qty: +li.quantity||0, po: po.poNumber });
-    });
-  });
-
-  // Build rows
-  const rows = [];
-  bySkuSales.forEach((s, sku) => {
-    const stock     = stockBySku.get(sku) || 0;
-    const adsScaled = Math.round(s.adsBase * multiplier * 10) / 10;
-    const deliveries = (deliveriesBySku.get(sku) || []).sort((a,b)=>a.date-b.date);
-    const daysImmediate = adsScaled > 0 ? stock / adsScaled : Infinity;
-    const now = Date.now();
-
-    // Build remarks: per-delivery "X left + Y in = Z on delivery day"
-    let remarks = '';
-    if (deliveries.length > 0) {
-      const parts = deliveries.map(dv => {
-        const daysTo = Math.max(0, (dv.date - now) / 86400000);
-        const stockAtDv = Math.max(0, stock - adsScaled * daysTo);
-        const total = stockAtDv + dv.qty;
-        const dcAfter = adsScaled > 0 ? Math.round(total / adsScaled) : '∞';
-        const rel = Math.round(daysTo);
-        return `${dv.date.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} (${dv.po}): ${fmtNum(Math.round(stockAtDv))} left + ${fmtNum(dv.qty)} in = ${fmtNum(Math.round(total))} pcs → ${dcAfter}d cover`;
-      });
-      remarks = parts.join('\n');
-    }
-
-    rows.push({
-      sku, name: s.name, stock,
-      adsBase: s.adsBase, adsScaled,
-      daysImmediate, deliveries, remarks
-    });
-  });
-
-  return rows.sort((a,b) => {
-    if (!isFinite(a.daysImmediate) && !isFinite(b.daysImmediate)) return 0;
-    if (!isFinite(a.daysImmediate)) return 1;
-    if (!isFinite(b.daysImmediate)) return -1;
-    return a.daysImmediate - b.daysImmediate;
-  });
-}
-
-let gpActiveTab = 0;
-
-const GP_SCENARIOS = [
-  { label: '125% of Current Sales', short: '×1.25', multiplier: 1.25, color: '#1A5276' },
-  { label: '150% of Current Sales', short: '×1.50', multiplier: 1.50, color: '#145A32' },
-  { label: '200% of Current Sales', short: '×2.00', multiplier: 2.00, color: '#7B241C' },
-];
-
-function renderGrowthProjection() {
-  const searchVal = (document.getElementById('gp-search-input') || {}).value || '';
-  const sc = GP_SCENARIOS[gpActiveTab];
-  const rows = gpBuildProducts(sc.multiplier, gpAdsDays);
-  const tableHtml = gpTableHtml(rows, sc, searchVal);
-  const tabsHtml = GP_SCENARIOS.map((s,i) => {
-    const r = gpBuildProducts(s.multiplier, gpAdsDays);
-    const low = r.filter(x => isFinite(x.daysImmediate) && x.daysImmediate < 14).length;
-    const isActive = i === gpActiveTab;
-    return '<button class="gp-tab' + (isActive ? ' active' : '') + '"'
-      + ' style="' + (isActive ? 'background:' + s.color + ';border-color:' + s.color + ';color:#fff;' : '') + '"'
-      + ' onclick="gpSetTab(' + i + ')">'
-      + escapeHtml(s.label)
-      + (low > 0 ? '<span class="gp-tab-badge">⚠️ ' + low + ' low</span>' : '')
-      + '</button>';
-  }).join('');
-
-  return '<style>'
-    + '.gp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 10px}'
-    + '.gp-search{flex:1;min-width:180px;max-width:300px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:var(--white);color:var(--ink)}'
-    + '.gp-search:focus{outline:none;border-color:var(--lavender-deep)}'
-    + '.gp-ads-toggle{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}'
-    + '.gp-ads-btn{padding:7px 12px;font-size:12px;font-weight:600;background:var(--white);color:var(--ink-mute);border:none;cursor:pointer;transition:all .15s}'
-    + '.gp-ads-btn:hover{background:var(--lavender-faint);color:var(--ink)}'
-    + '.gp-ads-btn.active{background:var(--lavender-deep);color:var(--white)}'
-    + '.gp-export-btn{margin-left:auto;padding:8px 16px;background:var(--lavender-deep);color:var(--white);border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}'
-    + '.gp-export-btn:hover{opacity:.88}'
-    + '.gp-tabs{display:flex;gap:6px;margin-bottom:0;flex-wrap:wrap}'
-    + '.gp-tab{padding:9px 18px;border-radius:8px 8px 0 0;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);border-bottom:none;background:var(--surface);color:var(--ink-mute);transition:all .15s}'
-    + '.gp-tab:hover{background:var(--lavender-faint);color:var(--ink)}'
-    + '.gp-tab-badge{font-size:11px;margin-left:5px;background:rgba(192,57,43,.15);color:#C0392B;padding:2px 6px;border-radius:10px}'
-    + '.gp-table-wrap{border:1px solid var(--line);border-radius:0 8px 8px 8px;overflow:hidden;margin-bottom:32px}'
-    + '.gp-table-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}'
-    + '.gp-table-header-title{color:#fff;font-weight:700;font-size:14px}'
-    + '.gp-table-header-sub{color:rgba(255,255,255,.75);font-size:12px}'
-    + '.gp-table{width:100%;border-collapse:collapse;font-size:13px}'
-    + '.gp-table thead th{background:var(--lavender-faint);padding:9px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-mute);border-bottom:1px solid var(--line);white-space:nowrap}'
-    + '.gp-table thead th.numeric{text-align:right}'
-    + '.gp-table tbody tr:nth-child(even){background:var(--surface)}'
-    + '.gp-table tbody tr:hover{background:var(--lavender-faint)}'
-    + '.gp-table td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}'
-    + '.gp-table td.numeric{text-align:right;font-variant-numeric:tabular-nums}'
-    + '.gp-scaled-ads{background:rgba(100,120,255,.05)}'
-    + '.gp-name-cell{min-width:180px}'
-    + '.gp-product-name{font-weight:600;color:var(--ink)}'
-    + '.gp-sku-tag{font-size:11px;color:var(--ink-mute);margin-top:2px}'
-    + '.gp-remarks{font-size:12px;color:var(--ink-mute);min-width:280px}'
-    + '.gp-remark-line{margin-bottom:3px;line-height:1.4}'
-    + '.gp-section-title{font-size:18px;font-weight:700;color:var(--ink);margin:0 0 3px}'
-    + '.gp-section-sub{font-size:13px;color:var(--ink-mute)}'
-    + '.gp-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center}'
-    + '.gp-modal{background:var(--white);border-radius:12px;width:520px;max-width:95vw;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.18)}'
-    + '.gp-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}'
-    + '.gp-modal-title{font-size:16px;font-weight:700;color:var(--ink)}'
-    + '.gp-modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink-mute);line-height:1;padding:0 4px}'
-    + '.gp-modal-body{padding:16px 20px;overflow-y:auto;flex:1}'
-    + '.gp-modal-section{margin-bottom:16px}'
-    + '.gp-modal-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-mute);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}'
-    + '.gp-scenario-check{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;user-select:none}'
-    + '.gp-scenario-check:hover{background:var(--lavender-faint)}'
-    + '.gp-scenario-check input{width:15px;height:15px;cursor:pointer}'
-    + '.gp-product-list{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px}'
-    + '.gp-product-check{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}'
-    + '.gp-product-check:last-child{border-bottom:none}'
-    + '.gp-product-check:hover{background:var(--lavender-faint)}'
-    + '.gp-product-check input{width:14px;height:14px;cursor:pointer;flex-shrink:0}'
-    + '.gp-product-check-name{font-size:13px;color:var(--ink);flex:1}'
-    + '.gp-product-check-sku{font-size:11px;color:var(--ink-mute)}'
-    + '.gp-modal-search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;margin-bottom:8px;box-sizing:border-box;background:var(--white);color:var(--ink)}'
-    + '.gp-modal-footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}'
-    + '.gp-modal-select-all{font-size:12px;color:var(--lavender-deep);cursor:pointer;border:none;background:none;padding:0;font-weight:600}'
-    + '.gp-confirm-btn{padding:9px 22px;background:var(--lavender-deep);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}'
-    + '.gp-confirm-btn:hover{opacity:.88}'
-    + '.gp-cancel-btn{padding:9px 16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:13px;cursor:pointer}'
-    + '</style>'
-    + '<div style="padding:0 0 32px;">'
-    + '<div class="gp-toolbar"><div>'
-    + '<div class="gp-section-title">🚀 Growth Projection</div>'
-    + '<div class="gp-section-sub">Days of stock cover at higher sales velocity — based on current inventory &amp; upcoming deliveries.</div>'
-    + '</div></div>'
-    + '<div class="gp-toolbar">'
-    + '<input class="gp-search" id="gp-search-input" type="text" placeholder="🔍 Search product or SKU…" value="' + escapeAttr(searchVal) + '" oninput="gpOnSearch(this.value)">'
-    + '<div class="gp-ads-toggle">'
-    + '<button class="gp-ads-btn' + (gpAdsDays===3?' active':'') + '" onclick="gpSetAds(3)">3d</button>'
-    + '<button class="gp-ads-btn' + (gpAdsDays===5?' active':'') + '" onclick="gpSetAds(5)">5d</button>'
-    + '<button class="gp-ads-btn' + (gpAdsDays===7?' active':'') + '" onclick="gpSetAds(7)">7d</button>'
-    + '<button class="gp-ads-btn' + (gpAdsDays===14?' active':'') + '" onclick="gpSetAds(14)">14d</button>'
-    + '</div>'
-    + '<button class="gp-export-btn" onclick="gpOpenExportModal()">📥 Export to Excel</button>'
-    + '</div>'
-    + '<div class="gp-tabs">' + tabsHtml + '</div>'
-    + '<div class="gp-table-wrap">'
-    + '<div class="gp-table-header" style="background:' + sc.color + '">'
-    + '<span class="gp-table-header-title">Scenario: ' + escapeHtml(sc.label) + '</span>'
-    + '<span class="gp-table-header-sub">ADS ' + escapeHtml(sc.short) + ' — ' + rows.length + ' products</span>'
-    + '</div>'
-    + tableHtml
-    + '</div></div>';
-}
-
-function gpTableHtml(rows, sc, searchVal) {
-  const filtered = searchVal
-    ? rows.filter(r => r.name.toLowerCase().includes(searchVal.toLowerCase()) || r.sku.toLowerCase().includes(searchVal.toLowerCase()))
-    : rows;
-  if (!filtered.length) return '<div style="text-align:center;padding:32px;color:var(--ink-mute)">No products found</div>';
-  const rowsHtml = filtered.map(r => {
-    const days = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
-    const daysStr = days === null ? '∞' : days.toString();
-    const daysColor = days !== null && days < 14 ? 'var(--red)' : days !== null && days < 30 ? '#E67E22' : 'inherit';
-    const daysWeight = days !== null && days < 30 ? '700' : '400';
-    const remarksHtml = r.remarks
-      ? r.remarks.split('\n').map(line => '<div class="gp-remark-line">• ' + escapeHtml(line) + '</div>').join('')
-      : '<span style="color:var(--ink-mute)">—</span>';
-    return '<tr>'
-      + '<td class="gp-name-cell"><div class="gp-product-name">' + escapeHtml(r.name) + '</div><div class="gp-sku-tag">' + escapeHtml(r.sku) + '</div></td>'
-      + '<td class="numeric">' + fmtNum(r.stock) + '</td>'
-      + '<td class="numeric">' + r.adsBase.toFixed(1) + '</td>'
-      + '<td class="numeric gp-scaled-ads">' + r.adsScaled.toFixed(1) + '</td>'
-      + '<td class="numeric" style="color:' + daysColor + ';font-weight:' + daysWeight + '">' + daysStr + '</td>'
-      + '<td class="gp-remarks">' + remarksHtml + '</td>'
-      + '</tr>';
-  }).join('');
-  return '<table class="gp-table"><thead><tr>'
-    + '<th>Product Name</th>'
-    + '<th class="numeric">Current Inventory</th>'
-    + '<th class="numeric">Base ADS (' + gpAdsDays + 'd)</th>'
-    + '<th class="numeric gp-scaled-ads">Projected ADS (' + escapeHtml(sc.short) + ')</th>'
-    + '<th class="numeric">Days of Stock</th>'
-    + '<th>Remarks — Upcoming Deliveries</th>'
-    + '</tr></thead><tbody>' + rowsHtml + '</tbody></table>';
-}
-
-function gpSetTab(i) { gpActiveTab = i; render(); }
-
-function gpOnSearch(val) {
-  const wrap = document.querySelector('.gp-table-wrap');
-  if (!wrap) return;
-  const sc = GP_SCENARIOS[gpActiveTab];
-  const rows = gpBuildProducts(sc.multiplier, gpAdsDays);
-  const tbl = wrap.querySelector('.gp-table, div[style*="text-align:center"]');
-  if (tbl) { const tmp = document.createElement('div'); tmp.innerHTML = gpTableHtml(rows, sc, val); tbl.replaceWith(tmp.firstElementChild || tmp); }
-}
-
-function gpSetAds(days) { gpAdsDays = days; render(); }
-
-function gpOpenExportModal() {
-  const allRows = gpBuildProducts(1, gpAdsDays);
-  const productList = allRows.map(r =>
-    '<label class="gp-product-check">'
-    + '<input type="checkbox" class="gp-export-product-check" value="' + escapeAttr(r.sku) + '" checked>'
-    + '<span class="gp-product-check-name">' + escapeHtml(r.name) + '</span>'
-    + '<span class="gp-product-check-sku">' + escapeHtml(r.sku) + '</span>'
-    + '</label>'
-  ).join('');
-  const scenarioChecks = GP_SCENARIOS.map((s,i) =>
-    '<label class="gp-scenario-check">'
-    + '<input type="checkbox" class="gp-export-scenario-check" value="' + i + '" checked>'
-    + '<span style="font-size:13px;font-weight:600;color:' + s.color + '">' + escapeHtml(s.label) + '</span>'
-    + '</label>'
-  ).join('');
-  const modal = document.createElement('div');
-  modal.className = 'gp-modal-overlay';
-  modal.id = 'gp-export-modal';
-  modal.innerHTML = '<div class="gp-modal" onclick="event.stopPropagation()">'
-    + '<div class="gp-modal-head"><span class="gp-modal-title">📥 Export to Excel</span>'
-    + '<button class="gp-modal-close" onclick="gpCloseExportModal()">×</button></div>'
-    + '<div class="gp-modal-body">'
-    + '<div class="gp-modal-section"><div class="gp-modal-section-label">Include scenarios</div>' + scenarioChecks + '</div>'
-    + '<div class="gp-modal-section">'
-    + '<div class="gp-modal-section-label"><span>Products (' + allRows.length + ' total)</span>'
-    + '<span><button class="gp-modal-select-all" onclick="gpSelectAllProducts(true)">Select all</button>&nbsp;/&nbsp;<button class="gp-modal-select-all" onclick="gpSelectAllProducts(false)">None</button></span></div>'
-    + '<input class="gp-modal-search" id="gp-modal-search" placeholder="🔍 Filter products…" oninput="gpFilterModalList(this.value)">'
-    + '<div class="gp-product-list" id="gp-modal-product-list">' + productList + '</div>'
-    + '</div></div>'
-    + '<div class="gp-modal-footer">'
-    + '<button class="gp-cancel-btn" onclick="gpCloseExportModal()">Cancel</button>'
-    + '<button class="gp-confirm-btn" onclick="gpDoExport()">📥 Download Excel</button>'
-    + '</div></div>';
-  modal.addEventListener('click', gpCloseExportModal);
-  document.body.appendChild(modal);
-}
-
-function gpCloseExportModal() { const m = document.getElementById('gp-export-modal'); if (m) m.remove(); }
-function gpSelectAllProducts(v) { document.querySelectorAll('.gp-export-product-check').forEach(cb => cb.checked = v); }
-function gpFilterModalList(val) {
-  const list = document.getElementById('gp-modal-product-list');
-  if (!list) return;
-  list.querySelectorAll('.gp-product-check').forEach(row => {
-    const n = (row.querySelector('.gp-product-check-name')||{}).textContent||'';
-    const s = (row.querySelector('.gp-product-check-sku')||{}).textContent||'';
-    row.style.display = (!val||n.toLowerCase().includes(val.toLowerCase())||s.toLowerCase().includes(val.toLowerCase()))?'':'none';
-  });
-}
-
-function gpDoExport() {
-  const selectedSkus = new Set([...document.querySelectorAll('.gp-export-product-check:checked')].map(cb => cb.value));
-  if (!selectedSkus.size) { alert('Please select at least one product.'); return; }
-  gpCloseExportModal();
-
-  // Use ExcelJS for full styling support
-  if (typeof ExcelJS === 'undefined') {
-    alert('ExcelJS not loaded yet — please wait a moment and try again.');
-    return;
-  }
-
-  const ADS_WINDOWS = [3, 5, 7, 14];
-  const now = Date.now();
-
-  // Colours matching the reference screenshot exactly
-  const C_SCENARIO_BG  = '1F4E79'; // dark navy — scenario header
-  const C_COL_HEADER   = '2E75B6'; // medium blue — column headers
-  const C_WHITE        = 'FFFFFF';
-  const C_ALT          = 'DCE6F1'; // light blue — alternate rows
-  const C_DAYS_RED     = 'C0392B';
-  const C_DAYS_AMBER   = 'B7770D';
-  const C_DARK         = '1A1A1A';
-  const C_REMARK       = '555555';
-  const FONT_NAME      = 'Calibri';
-
-  function scenarioBg(multiplier) {
-    // All scenario headers use the same dark navy to match screenshot
-    return C_SCENARIO_BG;
-  }
-
-  async function buildWorkbook() {
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'Facelove Cosmetics';
-    wb.created = new Date();
-
-    ADS_WINDOWS.forEach(adsDays => {
-      const ws = wb.addWorksheet(adsDays + 'd ADS');
-
-      // Column widths
-      ws.columns = [
-        { width: 38 }, // A Product Name
-        { width: 18 }, // B Current Inventory
-        { width: 20 }, // C Avg Daily Sales
-        { width: 18 }, // D Projected ADS
-        { width: 14 }, // E Days of Stock
-        { width: 80 }, // F Remarks — wider for wrapped text
-      ];
-
-      let currentRow = 1;
-
-      const ALL_SCENARIOS = [
-        { label: 'Current Sales (Base)', short: '×1.00', multiplier: 1.00, color: '243F60' },
-        ...GP_SCENARIOS
-      ];
-
-      ALL_SCENARIOS.forEach((sc, si) => {
-        const rows = gpBuildProducts(sc.multiplier, adsDays).filter(r => selectedSkus.has(r.sku));
-
-        // ── Scenario header row ──────────────────────────────────────────
-        const scRow = ws.getRow(currentRow);
-        scRow.height = 20;
-        const scCell = scRow.getCell(1);
-        scCell.value = 'Scenario: ' + sc.label + '  (ADS \u00d7 ' + sc.multiplier + ')';
-        scCell.font  = { name: FONT_NAME, size: 11, bold: true, color: { argb: C_WHITE } };
-        scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
-        scCell.alignment = { vertical: 'middle', horizontal: 'center' };
-        // Fill all 6 cells same colour + merge
-        for (let c = 2; c <= 6; c++) {
-          const cell = scRow.getCell(c);
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
-        }
-        ws.mergeCells(currentRow, 1, currentRow, 6);
-        currentRow++;
-
-        // ── Column header row ────────────────────────────────────────────
-        const hRow = ws.getRow(currentRow);
-        hRow.height = 16;
-        const colHeaders = [
-          'Product Name',
-          'Current Inventory',
-          'Avg Daily Sales (' + adsDays + 'd)',
-          'Projected ADS (\u00d7' + sc.multiplier + ')',
-          'Days of Stock',
-          'Remarks',
-        ];
-        colHeaders.forEach((h, ci) => {
-          const cell = hRow.getCell(ci + 1);
-          cell.value = h;
-          cell.font  = { name: FONT_NAME, size: 10, bold: true, color: { argb: C_WHITE } };
-          cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_COL_HEADER } };
-          cell.alignment = { vertical: 'middle', horizontal: 'center' };
-          cell.border = {
-            bottom: { style: 'thin', color: { argb: 'BBBBBB' } },
-            right:  { style: 'thin', color: { argb: 'DDDDDD' } },
-          };
-        });
-        currentRow++;
-
-        // ── Data rows ────────────────────────────────────────────────────
-        rows.forEach((r, ri) => {
-          const bgArgb  = C_WHITE;
-          const days    = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
-          const daysStr = days === null ? '\u221e' : days;
-          const daysColor = days !== null && days < 14 ? C_DAYS_RED
-                          : days !== null && days < 30 ? C_DAYS_AMBER
-                          : C_DARK;
-
-          // Build remarks — group deliveries by date, add OOS warning if applicable
-          let remarksLines = [];
-          if (r.deliveries && r.deliveries.length > 0) {
-            // Group by date
-            const grouped = new Map();
-            r.deliveries.forEach(dv => {
-              const key = dv.date.toISOString().slice(0,10);
-              if (!grouped.has(key)) grouped.set(key, { date: dv.date, qty: 0 });
-              grouped.get(key).qty += dv.qty;
-            });
-            let runningStock = r.stock;
-            grouped.forEach(({ date: dvDate, qty: totalQty }) => {
-              const daysTo    = Math.max(0, (dvDate - now) / 86400000);
-              const stockAtDv = Math.max(0, Math.round(r.stock - r.adsScaled * daysTo));
-              const total     = stockAtDv + totalQty;
-              const dcAfter   = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : null;
-              const dateStr   = dvDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-              const fmtN      = n => n.toLocaleString();
-              // OOS warning: will we run out before this delivery?
-              const oosBeforeDelivery = r.adsScaled > 0 && stockAtDv <= 0 && daysTo > 0;
-              const oosDays = r.adsScaled > 0 ? Math.floor(r.stock / r.adsScaled) : null;
-              const oosDate = oosDays !== null && oosDays < daysTo
-                ? new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
-                : null;
-              if (oosBeforeDelivery && oosDate) {
-                remarksLines.push('\u26a0\ufe0f OOS around ' + oosDate + ' — ' + Math.round(daysTo - oosDays) + ' days without stock before delivery arrives');
-              }
-              remarksLines.push(
-                'When ' + fmtN(totalQty) + ' pcs arrive on ' + dateStr + ':\n'
-                + '  ' + fmtN(stockAtDv) + ' pcs left + ' + fmtN(totalQty) + ' pcs incoming\n'
-                + '  = ' + fmtN(total) + ' pcs total'
-                + (dcAfter !== null ? ' \u2192 ' + dcAfter + ' days of stock' : '')
-              );
-            });
-          } else if (r.adsScaled > 0 && r.stock > 0) {
-            const oosDays = Math.floor(r.stock / r.adsScaled);
-            const oosDate = new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-            remarksLines.push('No upcoming delivery. Stock runs out around ' + oosDate + ' (' + oosDays + ' days).');
-          }
-          const remarksText = remarksLines.join('\n');
-          // Calculate row height: each \n is a new line, plus estimate wrapping at ~90 chars per line
-          const WRAP_WIDTH = 90; // chars per line in the remarks column
-          let totalLines = 0;
-          remarksText.split('\n').forEach(line => {
-            totalLines += Math.max(1, Math.ceil(line.length / WRAP_WIDTH));
-          });
-          const lineCount = Math.max(1, totalLines || 1);
-          const dataRow = ws.getRow(currentRow);
-          dataRow.height = Math.max(18, lineCount * 15);
-
-          const borderStyle = { style: 'thin', color: { argb: 'E0E0E0' } };
-          const sideBorder  = { right: borderStyle, bottom: borderStyle };
-
-          // A: Product Name
-          const aCell = dataRow.getCell(1);
-          aCell.value = r.name;
-          aCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
-          aCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          aCell.alignment = { vertical: 'top', horizontal: 'left' };
-          aCell.border = sideBorder;
-
-          // B: Current Inventory
-          const bCell = dataRow.getCell(2);
-          bCell.value = r.stock;
-          bCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
-          bCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          bCell.alignment = { vertical: 'top', horizontal: 'center' };
-          bCell.border = sideBorder;
-          bCell.numFmt = '#,##0';
-
-          // C: Base ADS
-          const cCell = dataRow.getCell(3);
-          cCell.value = r.adsBase;
-          cCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
-          cCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          cCell.alignment = { vertical: 'top', horizontal: 'center' };
-          cCell.border = sideBorder;
-          cCell.numFmt = '0.0';
-
-          // D: Projected ADS
-          const dCell = dataRow.getCell(4);
-          dCell.value = r.adsScaled;
-          dCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
-          dCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          dCell.alignment = { vertical: 'top', horizontal: 'center' };
-          dCell.border = sideBorder;
-          dCell.numFmt = '0.0';
-
-          // E: Days of Stock
-          const eCell = dataRow.getCell(5);
-          eCell.value = days !== null ? days : '\u221e';
-          eCell.font  = { name: FONT_NAME, size: 10, bold: days !== null && days < 30, color: { argb: daysColor } };
-          eCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          eCell.alignment = { vertical: 'top', horizontal: 'center' };
-          eCell.border = sideBorder;
-
-          // F: Remarks
-          const fCell = dataRow.getCell(6);
-          fCell.value = remarksText || '';
-          fCell.font  = { name: FONT_NAME, size: 9.5, color: { argb: C_REMARK } };
-          fCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-          fCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-          fCell.border = sideBorder;
-
-          currentRow++;
-        });
-
-        // Spacer row between scenarios
-        if (si < ALL_SCENARIOS.length - 1) {
-          ws.getRow(currentRow).height = 8;
-          currentRow++;
-        }
-      });
-    });
-
-    // Write to buffer and trigger download
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url    = URL.createObjectURL(blob);
-    const a      = document.createElement('a');
-    a.href       = url;
-    a.download   = 'Facelove_Growth_Projection_' + new Date().toISOString().slice(0,10) + '.xlsx';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  buildWorkbook().catch(e => { console.error('Export error:', e); alert('Export failed: ' + e.message); });
-}
-
-
 function renderSales() {
   const has = state.sales.length > 0;
   const viewDays = state.salesViewDays || 3;
@@ -7261,17 +6685,9 @@ function renderSales() {
         docCell = `<td class="doc-cell" data-label="Days of Cover" title="No sales yet — cover is effectively unlimited"><strong>∞</strong></td>`;
       } else {
         const daysImmediate = stock / ads;
-        const daysToArrival = prodEntry.soonestPromise ? Math.max(0, (prodEntry.soonestPromise - Date.now()) / 86400000) : null;
-        let stockAtDelivery = null, stockOnDeliveryDay = null, daysTotal;
-        if (prodQty > 0 && daysToArrival !== null) {
-          stockAtDelivery    = Math.max(0, stock - ads * daysToArrival);
-          stockOnDeliveryDay = stockAtDelivery + prodQty;
-          daysTotal = stockOnDeliveryDay / ads;
-        } else {
-          daysTotal = prodQty > 0 ? (stock + prodQty) / ads : daysImmediate;
-        }
+        const daysTotal     = (stock + prodQty) / ads;
         const isLow = daysImmediate < REORDER_DAYS;
-        docCell = `<td class="doc-cell ${isLow ? 'doc-low' : ''}" data-label="Days of Cover" title="${fmtNum(stock)} units in stock${prodQty > 0 ? ' · ' + fmtNum(prodQty) + ' in production' : ''} · ${ads.toFixed(1)} ADS">${renderDaysOfCoverBlock(daysImmediate, daysTotal, prodQty, prodEntry.soonestPromise, prodEntry.batches, ads, stock, stockAtDelivery, stockOnDeliveryDay)}</td>`;
+        docCell = `<td class="doc-cell ${isLow ? 'doc-low' : ''}" data-label="Days of Cover" title="${fmtNum(stock)} units in stock${prodQty > 0 ? ' · ' + fmtNum(prodQty) + ' in production' : ''} · ${ads.toFixed(1)} ADS">${renderDaysOfCoverBlock(daysImmediate, daysTotal, prodQty, prodEntry.soonestPromise, prodEntry.batches, ads, stock)}</td>`;
       }
       return `
         <tr>
@@ -10542,7 +9958,7 @@ loadState().then(() => setView('warehouse'));
    ============================================================ */
 async function exportReorderReport() {
   const combined = getCombinedWarehouseReorder();
-  const order = { out: 0, critical: 1, reorder: 2, healthy: 3 };
+  const order = { out: 0, critical: 1, reorder: 2, pipeline: 3, healthy: 4 };
   const needsReorder = combined
     .filter(p => p.status !== 'healthy')
     .sort((a, b) => order[a.status] - order[b.status] || a.daysImmediate - b.daysImmediate);
@@ -10554,11 +9970,12 @@ async function exportReorderReport() {
 
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const dateStr = new Date().toISOString().slice(0, 10);
-  const statusLabels = { out: 'OUT OF STOCK', critical: 'CRITICAL', reorder: 'REORDER' };
-  const statusColors = { out: 'C0392B', critical: '9B5C68', reorder: 'B8966A' };
+  const statusLabels = { out: 'OUT OF STOCK', critical: 'CRITICAL', reorder: 'REORDER', pipeline: 'IN PIPELINE' };
+  const statusColors = { out: 'C0392B', critical: '9B5C68', reorder: 'B8966A', pipeline: '5E7A93' };
   const outCount      = needsReorder.filter(p => p.status === 'out').length;
   const criticalCount = needsReorder.filter(p => p.status === 'critical').length;
   const reorderCount  = needsReorder.filter(p => p.status === 'reorder').length;
+  const pipelineCount = needsReorder.filter(p => p.status === 'pipeline').length;
 
   // ---- Build OOXML document.xml ----
   const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -10666,9 +10083,10 @@ async function exportReorderReport() {
   }).join('');
 
   const summaryParts = [
-    outCount      > 0 ? `${outCount} Out of Stock` : '',
+    outCount      > 0 ? `${outCount} Out of Stock`      : '',
     criticalCount > 0 ? `${criticalCount} Critical`      : '',
     reorderCount  > 0 ? `${reorderCount} Reorder Soon`  : '',
+    pipelineCount > 0 ? `${pipelineCount} In Pipeline`  : '',
   ].filter(Boolean).join('   ·   ');
 
   const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
