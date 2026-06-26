@@ -3590,6 +3590,7 @@
     <button class="nav-item" data-view="dashboard"><span class="nav-emoji">📊</span> Analytics Dashboard</button>
     <button class="nav-item" data-view="sales"><span class="nav-emoji">📈</span> Avg Daily Sales <span class="nav-count" id="nav-count-sales">0</span></button>
     <button class="nav-item" data-view="production"><span class="nav-emoji">🏭</span> Current Production <span class="nav-count" id="nav-count-prod">0</span></button>
+    <button class="nav-item" data-view="growthProjection"><span class="nav-emoji">🚀</span> Growth Projection</button>
     <button class="nav-item" data-view="productDetails"><span class="nav-emoji">🧴</span> Product Details <span class="nav-count" id="nav-count-pdet">0</span></button>
     <button class="nav-item" data-view="suppliers"><span class="nav-emoji">🤝</span> Suppliers <span class="nav-count" id="nav-count-sup">0</span></button>
     <button class="nav-item" data-view="documents"><span class="nav-emoji">📁</span> POs &amp; Invoices <span class="nav-count" id="nav-count-docs">0</span></button>
@@ -4704,6 +4705,7 @@ function render() {
   else if (currentView === 'productImprovement')  main.innerHTML = renderProductImprovement();
   else if (currentView === 'inventoryBS')         main.innerHTML = renderWarehouseInventory('bs');
   else if (currentView === 'inventoryDayOne')     main.innerHTML = renderWarehouseInventory('dayone');
+  else if (currentView === 'growthProjection')    main.innerHTML = renderGrowthProjection();
   else if (currentView === 'productDetails')      main.innerHTML = renderProductDetails();
   // Update reorder banner above sub-nav (only visible on warehouse views)
   const onWarehouse = currentView === 'inventoryBS' || currentView === 'inventoryDayOne';
@@ -6569,6 +6571,496 @@ function renderSpikeAlert() {
         ${rows}
       </div>
     </details>`;
+}
+
+// GROWTH PROJECTION TAB
+// ─────────────────────────────────────────────────────────────────────────────
+let gpAdsDays = 3; // global ADS window for this tab
+
+function gpBuildProducts(multiplier, adsDays) {
+  // Build product list from sales + warehouse + inProduction
+  const bySkuSales = new Map();
+  state.sales.forEach(s => {
+    const vals = s.values || [];
+    let ads;
+    if (adsDays === 3)  ads = vals.length >= 3  ? (vals[0]+vals[1]+vals[2])/3           : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+    else if (adsDays === 5)  ads = vals.length >= 5  ? vals.slice(0,5).reduce((a,b)=>a+b,0)/5  : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+    else if (adsDays === 7)  ads = vals.length >= 7  ? vals.slice(0,7).reduce((a,b)=>a+b,0)/7  : vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+    else if (adsDays === 14) ads = vals.length >= 14 ? vals.slice(0,14).reduce((a,b)=>a+b,0)/14: vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+    else ads = vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+    bySkuSales.set(s.sku, { name: s.name, sku: s.sku, adsBase: Math.round(ads*10)/10 });
+  });
+
+  // Stock from warehouse
+  const stockBySku = new Map();
+  Object.values(state.warehouseInventory || {}).forEach(wh => {
+    Object.values(wh || {}).forEach(section => {
+      if (!Array.isArray(section)) return;
+      section.forEach(item => {
+        const q = Math.max(0, item.quantity || 0);
+        stockBySku.set(item.sku, (stockBySku.get(item.sku)||0) + q);
+      });
+    });
+  });
+
+  // Deliveries from inProduction
+  const deliveriesBySku = new Map();
+  state.inProduction.forEach(po => {
+    (po.lineItems||[]).forEach(li => {
+      const arrival = getBatchArrival(po, li);
+      if (!arrival) return;
+      const sku = li.sku;
+      if (!deliveriesBySku.has(sku)) deliveriesBySku.set(sku, []);
+      deliveriesBySku.get(sku).push({ date: arrival, qty: +li.quantity||0, po: po.poNumber });
+    });
+  });
+
+  // Build rows
+  const rows = [];
+  bySkuSales.forEach((s, sku) => {
+    const stock     = stockBySku.get(sku) || 0;
+    const adsScaled = Math.round(s.adsBase * multiplier * 10) / 10;
+    const deliveries = (deliveriesBySku.get(sku) || []).sort((a,b)=>a.date-b.date);
+    const daysImmediate = adsScaled > 0 ? stock / adsScaled : Infinity;
+    const now = Date.now();
+
+    // Build remarks: per-delivery "X left + Y in = Z on delivery day"
+    let remarks = '';
+    if (deliveries.length > 0) {
+      const parts = deliveries.map(dv => {
+        const daysTo = Math.max(0, (dv.date - now) / 86400000);
+        const stockAtDv = Math.max(0, stock - adsScaled * daysTo);
+        const total = stockAtDv + dv.qty;
+        const dcAfter = adsScaled > 0 ? Math.round(total / adsScaled) : '∞';
+        return `${dv.date.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} (${dv.po}): ${fmtNum(Math.round(stockAtDv))} left + ${fmtNum(dv.qty)} in = ${fmtNum(Math.round(total))} pcs → ${dcAfter}d cover`;
+      });
+      remarks = parts.join('\n');
+    }
+
+    rows.push({
+      sku, name: s.name, stock,
+      adsBase: s.adsBase, adsScaled,
+      daysImmediate, deliveries, remarks
+    });
+  });
+
+  return rows.sort((a,b) => {
+    if (!isFinite(a.daysImmediate) && !isFinite(b.daysImmediate)) return 0;
+    if (!isFinite(a.daysImmediate)) return 1;
+    if (!isFinite(b.daysImmediate)) return -1;
+    return a.daysImmediate - b.daysImmediate;
+  });
+}
+
+let gpActiveTab = 0;
+
+const GP_SCENARIOS = [
+  { label: '125% of Current Sales', short: '×1.25', multiplier: 1.25, color: '#1A5276' },
+  { label: '150% of Current Sales', short: '×1.50', multiplier: 1.50, color: '#145A32' },
+  { label: '200% of Current Sales', short: '×2.00', multiplier: 2.00, color: '#7B241C' },
+];
+
+function renderGrowthProjection() {
+  const searchVal = (document.getElementById('gp-search-input') || {}).value || '';
+  const sc = GP_SCENARIOS[gpActiveTab];
+  const rows = gpBuildProducts(sc.multiplier, gpAdsDays);
+  const tableHtml = gpTableHtml(rows, sc, searchVal);
+  const tabsHtml = GP_SCENARIOS.map((s,i) => {
+    const r = gpBuildProducts(s.multiplier, gpAdsDays);
+    const low = r.filter(x => isFinite(x.daysImmediate) && x.daysImmediate < 14).length;
+    const isActive = i === gpActiveTab;
+    return '<button class="gp-tab' + (isActive ? ' active' : '') + '"'
+      + ' style="' + (isActive ? 'background:' + s.color + ';border-color:' + s.color + ';color:#fff;' : '') + '"'
+      + ' onclick="gpSetTab(' + i + ')">'
+      + escapeHtml(s.label)
+      + (low > 0 ? '<span class="gp-tab-badge">⚠️ ' + low + ' low</span>' : '')
+      + '</button>';
+  }).join('');
+
+  return '<style>'
+    + '.gp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 10px}'
+    + '.gp-search{flex:1;min-width:180px;max-width:300px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:var(--white);color:var(--ink)}'
+    + '.gp-search:focus{outline:none;border-color:var(--lavender-deep)}'
+    + '.gp-ads-toggle{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}'
+    + '.gp-ads-btn{padding:7px 12px;font-size:12px;font-weight:600;background:var(--white);color:var(--ink-mute);border:none;cursor:pointer;transition:all .15s}'
+    + '.gp-ads-btn:hover{background:var(--lavender-faint);color:var(--ink)}'
+    + '.gp-ads-btn.active{background:var(--lavender-deep);color:var(--white)}'
+    + '.gp-export-btn{margin-left:auto;padding:8px 16px;background:var(--lavender-deep);color:var(--white);border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}'
+    + '.gp-export-btn:hover{opacity:.88}'
+    + '.gp-tabs{display:flex;gap:6px;margin-bottom:0;flex-wrap:wrap}'
+    + '.gp-tab{padding:9px 18px;border-radius:8px 8px 0 0;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);border-bottom:none;background:var(--surface);color:var(--ink-mute);transition:all .15s}'
+    + '.gp-tab:hover{background:var(--lavender-faint);color:var(--ink)}'
+    + '.gp-tab-badge{font-size:11px;margin-left:5px;background:rgba(192,57,43,.15);color:#C0392B;padding:2px 6px;border-radius:10px}'
+    + '.gp-table-wrap{border:1px solid var(--line);border-radius:0 8px 8px 8px;overflow:hidden;margin-bottom:32px}'
+    + '.gp-table-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}'
+    + '.gp-table-header-title{color:#fff;font-weight:700;font-size:14px}'
+    + '.gp-table-header-sub{color:rgba(255,255,255,.75);font-size:12px}'
+    + '.gp-table{width:100%;border-collapse:collapse;font-size:13px}'
+    + '.gp-table thead th{background:var(--lavender-faint);padding:9px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-mute);border-bottom:1px solid var(--line);white-space:nowrap}'
+    + '.gp-table thead th.numeric{text-align:right}'
+    + '.gp-table tbody tr:nth-child(even){background:var(--surface)}'
+    + '.gp-table tbody tr:hover{background:var(--lavender-faint)}'
+    + '.gp-table td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}'
+    + '.gp-table td.numeric{text-align:right;font-variant-numeric:tabular-nums}'
+    + '.gp-scaled-ads{background:rgba(100,120,255,.05)}'
+    + '.gp-name-cell{min-width:180px}'
+    + '.gp-product-name{font-weight:600;color:var(--ink)}'
+    + '.gp-sku-tag{font-size:11px;color:var(--ink-mute);margin-top:2px}'
+    + '.gp-remarks{font-size:12px;color:var(--ink-mute);min-width:280px}'
+    + '.gp-remark-line{margin-bottom:3px;line-height:1.4}'
+    + '.gp-section-title{font-size:18px;font-weight:700;color:var(--ink);margin:0 0 3px}'
+    + '.gp-section-sub{font-size:13px;color:var(--ink-mute)}'
+    + '.gp-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center}'
+    + '.gp-modal{background:var(--white);border-radius:12px;width:520px;max-width:95vw;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.18)}'
+    + '.gp-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}'
+    + '.gp-modal-title{font-size:16px;font-weight:700;color:var(--ink)}'
+    + '.gp-modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink-mute);line-height:1;padding:0 4px}'
+    + '.gp-modal-body{padding:16px 20px;overflow-y:auto;flex:1}'
+    + '.gp-modal-section{margin-bottom:16px}'
+    + '.gp-modal-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-mute);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}'
+    + '.gp-scenario-check{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;user-select:none}'
+    + '.gp-scenario-check:hover{background:var(--lavender-faint)}'
+    + '.gp-scenario-check input{width:15px;height:15px;cursor:pointer}'
+    + '.gp-product-list{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px}'
+    + '.gp-product-check{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}'
+    + '.gp-product-check:last-child{border-bottom:none}'
+    + '.gp-product-check:hover{background:var(--lavender-faint)}'
+    + '.gp-product-check input{width:14px;height:14px;cursor:pointer;flex-shrink:0}'
+    + '.gp-product-check-name{font-size:13px;color:var(--ink);flex:1}'
+    + '.gp-product-check-sku{font-size:11px;color:var(--ink-mute)}'
+    + '.gp-modal-search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;margin-bottom:8px;box-sizing:border-box;background:var(--white);color:var(--ink)}'
+    + '.gp-modal-footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}'
+    + '.gp-modal-select-all{font-size:12px;color:var(--lavender-deep);cursor:pointer;border:none;background:none;padding:0;font-weight:600}'
+    + '.gp-confirm-btn{padding:9px 22px;background:var(--lavender-deep);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}'
+    + '.gp-confirm-btn:hover{opacity:.88}'
+    + '.gp-cancel-btn{padding:9px 16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:13px;cursor:pointer}'
+    + '</style>'
+    + '<div style="padding:0 0 32px;">'
+    + '<div class="gp-toolbar"><div>'
+    + '<div class="gp-section-title">🚀 Growth Projection</div>'
+    + '<div class="gp-section-sub">Days of stock cover at higher sales velocity — based on current inventory &amp; upcoming deliveries.</div>'
+    + '</div></div>'
+    + '<div class="gp-toolbar">'
+    + '<input class="gp-search" id="gp-search-input" type="text" placeholder="🔍 Search product or SKU…" value="' + escapeAttr(searchVal) + '" oninput="gpOnSearch(this.value)">'
+    + '<div class="gp-ads-toggle">'
+    + '<button class="gp-ads-btn' + (gpAdsDays===3?' active':'') + '" onclick="gpSetAds(3)">3d</button>'
+    + '<button class="gp-ads-btn' + (gpAdsDays===5?' active':'') + '" onclick="gpSetAds(5)">5d</button>'
+    + '<button class="gp-ads-btn' + (gpAdsDays===7?' active':'') + '" onclick="gpSetAds(7)">7d</button>'
+    + '<button class="gp-ads-btn' + (gpAdsDays===14?' active':'') + '" onclick="gpSetAds(14)">14d</button>'
+    + '</div>'
+    + '<button class="gp-export-btn" onclick="gpOpenExportModal()">📥 Export to Excel</button>'
+    + '</div>'
+    + '<div class="gp-tabs">' + tabsHtml + '</div>'
+    + '<div class="gp-table-wrap">'
+    + '<div class="gp-table-header" style="background:' + sc.color + '">'
+    + '<span class="gp-table-header-title">Scenario: ' + escapeHtml(sc.label) + '</span>'
+    + '<span class="gp-table-header-sub">ADS ' + escapeHtml(sc.short) + ' — ' + rows.length + ' products</span>'
+    + '</div>'
+    + tableHtml
+    + '</div></div>';
+}
+
+function gpTableHtml(rows, sc, searchVal) {
+  const filtered = searchVal
+    ? rows.filter(r => r.name.toLowerCase().includes(searchVal.toLowerCase()) || r.sku.toLowerCase().includes(searchVal.toLowerCase()))
+    : rows;
+  if (!filtered.length) return '<div style="text-align:center;padding:32px;color:var(--ink-mute)">No products found</div>';
+  const rowsHtml = filtered.map(r => {
+    const days = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
+    const daysStr = days === null ? '∞' : days.toString();
+    const daysColor = days !== null && days < 14 ? 'var(--red)' : days !== null && days < 30 ? '#E67E22' : 'inherit';
+    const daysWeight = days !== null && days < 30 ? '700' : '400';
+    const remarksHtml = r.remarks
+      ? r.remarks.split('\n').map(line => '<div class="gp-remark-line">• ' + escapeHtml(line) + '</div>').join('')
+      : '<span style="color:var(--ink-mute)">—</span>';
+    return '<tr>'
+      + '<td class="gp-name-cell"><div class="gp-product-name">' + escapeHtml(r.name) + '</div><div class="gp-sku-tag">' + escapeHtml(r.sku) + '</div></td>'
+      + '<td class="numeric">' + fmtNum(r.stock) + '</td>'
+      + '<td class="numeric">' + r.adsBase.toFixed(1) + '</td>'
+      + '<td class="numeric gp-scaled-ads">' + r.adsScaled.toFixed(1) + '</td>'
+      + '<td class="numeric" style="color:' + daysColor + ';font-weight:' + daysWeight + '">' + daysStr + '</td>'
+      + '<td class="gp-remarks">' + remarksHtml + '</td>'
+      + '</tr>';
+  }).join('');
+  return '<table class="gp-table"><thead><tr>'
+    + '<th>Product Name</th>'
+    + '<th class="numeric">Current Inventory</th>'
+    + '<th class="numeric">Base ADS (' + gpAdsDays + 'd)</th>'
+    + '<th class="numeric gp-scaled-ads">Projected ADS (' + escapeHtml(sc.short) + ')</th>'
+    + '<th class="numeric">Days of Stock</th>'
+    + '<th>Remarks — Upcoming Deliveries</th>'
+    + '</tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+}
+
+function gpSetTab(i) { gpActiveTab = i; render(); }
+
+function gpOnSearch(val) {
+  const wrap = document.querySelector('.gp-table-wrap');
+  if (!wrap) return;
+  const sc = GP_SCENARIOS[gpActiveTab];
+  const rows = gpBuildProducts(sc.multiplier, gpAdsDays);
+  const tbl = wrap.querySelector('.gp-table, div[style*="text-align:center"]');
+  if (tbl) { const tmp = document.createElement('div'); tmp.innerHTML = gpTableHtml(rows, sc, val); tbl.replaceWith(tmp.firstElementChild || tmp); }
+}
+
+function gpSetAds(days) { gpAdsDays = days; render(); }
+
+function gpOpenExportModal() {
+  const allRows = gpBuildProducts(1, gpAdsDays);
+  const productList = allRows.map(r =>
+    '<label class="gp-product-check">'
+    + '<input type="checkbox" class="gp-export-product-check" value="' + escapeAttr(r.sku) + '" checked>'
+    + '<span class="gp-product-check-name">' + escapeHtml(r.name) + '</span>'
+    + '<span class="gp-product-check-sku">' + escapeHtml(r.sku) + '</span>'
+    + '</label>'
+  ).join('');
+  const scenarioChecks = GP_SCENARIOS.map((s,i) =>
+    '<label class="gp-scenario-check">'
+    + '<input type="checkbox" class="gp-export-scenario-check" value="' + i + '" checked>'
+    + '<span style="font-size:13px;font-weight:600;color:' + s.color + '">' + escapeHtml(s.label) + '</span>'
+    + '</label>'
+  ).join('');
+  const modal = document.createElement('div');
+  modal.className = 'gp-modal-overlay';
+  modal.id = 'gp-export-modal';
+  modal.innerHTML = '<div class="gp-modal" onclick="event.stopPropagation()">'
+    + '<div class="gp-modal-head"><span class="gp-modal-title">📥 Export to Excel</span>'
+    + '<button class="gp-modal-close" onclick="gpCloseExportModal()">×</button></div>'
+    + '<div class="gp-modal-body">'
+    + '<div class="gp-modal-section"><div class="gp-modal-section-label">Include scenarios</div>' + scenarioChecks + '</div>'
+    + '<div class="gp-modal-section">'
+    + '<div class="gp-modal-section-label"><span>Products (' + allRows.length + ' total)</span>'
+    + '<span><button class="gp-modal-select-all" onclick="gpSelectAllProducts(true)">Select all</button>&nbsp;/&nbsp;<button class="gp-modal-select-all" onclick="gpSelectAllProducts(false)">None</button></span></div>'
+    + '<input class="gp-modal-search" id="gp-modal-search" placeholder="🔍 Filter products…" oninput="gpFilterModalList(this.value)">'
+    + '<div class="gp-product-list" id="gp-modal-product-list">' + productList + '</div>'
+    + '</div></div>'
+    + '<div class="gp-modal-footer">'
+    + '<button class="gp-cancel-btn" onclick="gpCloseExportModal()">Cancel</button>'
+    + '<button class="gp-confirm-btn" onclick="gpDoExport()">📥 Download Excel</button>'
+    + '</div></div>';
+  modal.addEventListener('click', gpCloseExportModal);
+  document.body.appendChild(modal);
+}
+
+function gpCloseExportModal() { const m = document.getElementById('gp-export-modal'); if (m) m.remove(); }
+function gpSelectAllProducts(v) { document.querySelectorAll('.gp-export-product-check').forEach(cb => cb.checked = v); }
+function gpFilterModalList(val) {
+  const list = document.getElementById('gp-modal-product-list');
+  if (!list) return;
+  list.querySelectorAll('.gp-product-check').forEach(row => {
+    const n = (row.querySelector('.gp-product-check-name')||{}).textContent||'';
+    const s = (row.querySelector('.gp-product-check-sku')||{}).textContent||'';
+    row.style.display = (!val||n.toLowerCase().includes(val.toLowerCase())||s.toLowerCase().includes(val.toLowerCase()))?'':'none';
+  });
+}
+
+function gpDoExport() {
+  const selectedSkus = new Set([...document.querySelectorAll('.gp-export-product-check:checked')].map(cb => cb.value));
+  if (!selectedSkus.size) { alert('Please select at least one product.'); return; }
+  gpCloseExportModal();
+
+  if (typeof ExcelJS === 'undefined') {
+    alert('ExcelJS not loaded yet — please wait a moment and try again.');
+    return;
+  }
+
+  const ADS_WINDOWS = [3, 5, 7, 14];
+  const now = Date.now();
+
+  const C_SCENARIO_BG  = '1F4E79';
+  const C_COL_HEADER   = '2E75B6';
+  const C_WHITE        = 'FFFFFF';
+  const C_DAYS_RED     = 'C0392B';
+  const C_DAYS_AMBER   = 'B7770D';
+  const C_DARK         = '1A1A1A';
+  const C_REMARK       = '555555';
+  const FONT_NAME      = 'Calibri';
+
+  async function buildWorkbook() {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Facelove Cosmetics';
+    wb.created = new Date();
+
+    ADS_WINDOWS.forEach(adsDays => {
+      const ws = wb.addWorksheet(adsDays + 'd ADS');
+      ws.columns = [
+        { width: 38 },
+        { width: 18 },
+        { width: 20 },
+        { width: 18 },
+        { width: 14 },
+        { width: 80 },
+      ];
+
+      let currentRow = 1;
+
+      const ALL_SCENARIOS = [
+        { label: 'Current Sales (Base)', short: '×1.00', multiplier: 1.00, color: '243F60' },
+        ...GP_SCENARIOS
+      ];
+
+      ALL_SCENARIOS.forEach((sc, si) => {
+        const rows = gpBuildProducts(sc.multiplier, adsDays).filter(r => selectedSkus.has(r.sku));
+
+        const scRow = ws.getRow(currentRow);
+        scRow.height = 20;
+        const scCell = scRow.getCell(1);
+        scCell.value = 'Scenario: ' + sc.label + '  (ADS \u00d7 ' + sc.multiplier + ')';
+        scCell.font  = { name: FONT_NAME, size: 11, bold: true, color: { argb: C_WHITE } };
+        scCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
+        scCell.alignment = { vertical: 'middle', horizontal: 'center' };
+        for (let c = 2; c <= 6; c++) {
+          const cell = scRow.getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sc.color || C_SCENARIO_BG } };
+        }
+        ws.mergeCells(currentRow, 1, currentRow, 6);
+        currentRow++;
+
+        const hRow = ws.getRow(currentRow);
+        hRow.height = 16;
+        const colHeaders = [
+          'Product Name',
+          'Current Inventory',
+          'Avg Daily Sales (' + adsDays + 'd)',
+          'Projected ADS (\u00d7' + sc.multiplier + ')',
+          'Days of Stock',
+          'Remarks',
+        ];
+        colHeaders.forEach((h, ci) => {
+          const cell = hRow.getCell(ci + 1);
+          cell.value = h;
+          cell.font  = { name: FONT_NAME, size: 10, bold: true, color: { argb: C_WHITE } };
+          cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_COL_HEADER } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.border = {
+            bottom: { style: 'thin', color: { argb: 'BBBBBB' } },
+            right:  { style: 'thin', color: { argb: 'DDDDDD' } },
+          };
+        });
+        currentRow++;
+
+        rows.forEach((r, ri) => {
+          const days    = isFinite(r.daysImmediate) ? Math.round(r.daysImmediate) : null;
+          const daysColor = days !== null && days < 14 ? C_DAYS_RED
+                          : days !== null && days < 30 ? C_DAYS_AMBER
+                          : C_DARK;
+
+          let remarksLines = [];
+          if (r.deliveries && r.deliveries.length > 0) {
+            const grouped = new Map();
+            r.deliveries.forEach(dv => {
+              const key = dv.date.toISOString().slice(0,10);
+              if (!grouped.has(key)) grouped.set(key, { date: dv.date, qty: 0 });
+              grouped.get(key).qty += dv.qty;
+            });
+            grouped.forEach(({ date: dvDate, qty: totalQty }) => {
+              const daysTo    = Math.max(0, (dvDate - now) / 86400000);
+              const stockAtDv = Math.max(0, Math.round(r.stock - r.adsScaled * daysTo));
+              const total     = stockAtDv + totalQty;
+              const dcAfter   = r.adsScaled > 0 ? Math.round(total / r.adsScaled) : null;
+              const dateStr   = dvDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+              const fmtN      = n => n.toLocaleString();
+              const oosBeforeDelivery = r.adsScaled > 0 && stockAtDv <= 0 && daysTo > 0;
+              const oosDays = r.adsScaled > 0 ? Math.floor(r.stock / r.adsScaled) : null;
+              const oosDate = oosDays !== null && oosDays < daysTo
+                ? new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+                : null;
+              if (oosBeforeDelivery && oosDate) {
+                remarksLines.push('\u26a0\ufe0f OOS around ' + oosDate + ' — ' + Math.round(daysTo - oosDays) + ' days without stock before delivery arrives');
+              }
+              remarksLines.push(
+                'When ' + fmtN(totalQty) + ' pcs arrive on ' + dateStr + ':\n'
+                + '  ' + fmtN(stockAtDv) + ' pcs left + ' + fmtN(totalQty) + ' pcs incoming\n'
+                + '  = ' + fmtN(total) + ' pcs total'
+                + (dcAfter !== null ? ' \u2192 ' + dcAfter + ' days of stock' : '')
+              );
+            });
+          } else if (r.adsScaled > 0 && r.stock > 0) {
+            const oosDays = Math.floor(r.stock / r.adsScaled);
+            const oosDate = new Date(now + oosDays * 86400000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+            remarksLines.push('No upcoming delivery. Stock runs out around ' + oosDate + ' (' + oosDays + ' days).');
+          }
+          const remarksText = remarksLines.join('\n');
+          const WRAP_WIDTH = 90;
+          let totalLines = 0;
+          remarksText.split('\n').forEach(line => {
+            totalLines += Math.max(1, Math.ceil(line.length / WRAP_WIDTH));
+          });
+          const lineCount = Math.max(1, totalLines || 1);
+          const dataRow = ws.getRow(currentRow);
+          dataRow.height = Math.max(18, lineCount * 15);
+
+          const borderStyle = { style: 'thin', color: { argb: 'E0E0E0' } };
+          const sideBorder  = { right: borderStyle, bottom: borderStyle };
+
+          const aCell = dataRow.getCell(1);
+          aCell.value = r.name;
+          aCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          aCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          aCell.alignment = { vertical: 'top', horizontal: 'left' };
+          aCell.border = sideBorder;
+
+          const bCell = dataRow.getCell(2);
+          bCell.value = r.stock;
+          bCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          bCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          bCell.alignment = { vertical: 'top', horizontal: 'center' };
+          bCell.border = sideBorder;
+          bCell.numFmt = '#,##0';
+
+          const cCell = dataRow.getCell(3);
+          cCell.value = r.adsBase;
+          cCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          cCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          cCell.alignment = { vertical: 'top', horizontal: 'center' };
+          cCell.border = sideBorder;
+          cCell.numFmt = '0.0';
+
+          const dCell = dataRow.getCell(4);
+          dCell.value = r.adsScaled;
+          dCell.font  = { name: FONT_NAME, size: 10, color: { argb: C_DARK } };
+          dCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          dCell.alignment = { vertical: 'top', horizontal: 'center' };
+          dCell.border = sideBorder;
+          dCell.numFmt = '0.0';
+
+          const eCell = dataRow.getCell(5);
+          eCell.value = days !== null ? days : '\u221e';
+          eCell.font  = { name: FONT_NAME, size: 10, bold: days !== null && days < 30, color: { argb: daysColor } };
+          eCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          eCell.alignment = { vertical: 'top', horizontal: 'center' };
+          eCell.border = sideBorder;
+
+          const fCell = dataRow.getCell(6);
+          fCell.value = remarksText || '';
+          fCell.font  = { name: FONT_NAME, size: 9.5, color: { argb: C_REMARK } };
+          fCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: C_WHITE } };
+          fCell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+          fCell.border = sideBorder;
+
+          currentRow++;
+        });
+
+        if (si < ALL_SCENARIOS.length - 1) {
+          ws.getRow(currentRow).height = 8;
+          currentRow++;
+        }
+      });
+    });
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement('a');
+    a.href       = url;
+    a.download   = 'Facelove_Growth_Projection_' + new Date().toISOString().slice(0,10) + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  buildWorkbook().catch(e => { console.error('Export error:', e); alert('Export failed: ' + e.message); });
 }
 
 function renderSales() {
