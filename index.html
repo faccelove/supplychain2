@@ -4184,7 +4184,8 @@ function renderDeliveryBreakdown(batches, ads, daysImmediate) {
   const groups = new Map();
   batches.forEach(b => {
     const date = getBatchArrival(b && b.po, b && b.li);
-    const qty  = +((b && b.li && b.li.quantity) || 0);
+    const li = b && b.li;
+    const qty = Math.max(0, (+(li && li.quantity) || 0) - (+(li && li.unitsCompleted) || 0));
     if (qty <= 0) return;
     const key = date ? date.toISOString().slice(0, 10) : '_no_date';
     if (!groups.has(key)) groups.set(key, { date, qty: 0 });
@@ -4540,7 +4541,11 @@ function getProductRollup() {
       if (!map.has(li.sku)) return;
       const p = map.get(li.sku);
       if (po.supplier) p.supplier = po.supplier;
-      p.inProductionQty += +li.quantity || 0;
+      // "In production" = units still being produced, i.e. not yet completed.
+      // Completed units drop out of this total automatically as Units
+      // Completed is filled in — no separate warehouse action needed.
+      const remaining = Math.max(0, (+li.quantity || 0) - (+li.unitsCompleted || 0));
+      p.inProductionQty += remaining;
       p.batches.push({ po, li });
       const arrival = getBatchArrival(po, li);
       if (arrival && (!p.soonestPromise || arrival < p.soonestPromise)) p.soonestPromise = arrival;
@@ -6624,7 +6629,7 @@ function gpBuildProducts(multiplier, adsDays) {
       if (!arrival) return;
       const sku = li.sku;
       if (!deliveriesBySku.has(sku)) deliveriesBySku.set(sku, []);
-      deliveriesBySku.get(sku).push({ date: arrival, qty: +li.quantity||0, po: po.poNumber });
+      deliveriesBySku.get(sku).push({ date: arrival, qty: Math.max(0, (+li.quantity||0) - (+li.unitsCompleted||0)), po: po.poNumber });
     });
   });
 
@@ -7142,7 +7147,8 @@ function renderSales() {
         const k = String(li.sku || '').trim();
         if (!k) return;
         const entry = prodBySku.get(k) || { qty: 0, soonestPromise: null, batches: [] };
-        entry.qty += +li.quantity || 0;
+        // "In production" = units still being produced, i.e. not yet completed.
+        entry.qty += Math.max(0, (+li.quantity || 0) - (+li.unitsCompleted || 0));
         const arrival = getBatchArrival(po, li);
         if (arrival && (!entry.soonestPromise || arrival < entry.soonestPromise)) {
           entry.soonestPromise = arrival;
