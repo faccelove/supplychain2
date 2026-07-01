@@ -4,6 +4,7 @@
       "sku": "DPCD2-CC582001",
       "name": "Color Changing Foundation Stick",
       "values": [
+        2642,
         2386,
         2681,
         2267,
@@ -32,8 +33,7 @@
         1835,
         1835,
         1646,
-        1626,
-        1625
+        1626
       ],
       "restocks": [
         0,
@@ -72,6 +72,7 @@
       "sku": "DPCD2-CC305002",
       "name": "Iron Mascara (Black)",
       "values": [
+        373,
         405,
         379,
         340,
@@ -100,8 +101,7 @@
         521,
         521,
         557,
-        580,
-        667
+        580
       ],
       "restocks": [
         0,
@@ -140,6 +140,7 @@
       "sku": "DPCD2-CC583001",
       "name": "Color Changing Foundation Liquid",
       "values": [
+        156,
         168,
         200,
         191,
@@ -168,8 +169,7 @@
         160,
         160,
         126,
-        163,
-        302
+        163
       ],
       "restocks": [
         0,
@@ -208,6 +208,7 @@
       "sku": "DPCD2-CC578001",
       "name": "EverLove Mascara (Black)",
       "values": [
+        2692,
         2997,
         3573,
         3087,
@@ -236,8 +237,7 @@
         413,
         413,
         245,
-        259,
-        243
+        259
       ],
       "restocks": [
         0,
@@ -280,6 +280,7 @@
         0,
         0,
         0,
+        0,
         1,
         0,
         1,
@@ -304,8 +305,7 @@
         117,
         117,
         112,
-        107,
-        139
+        107
       ],
       "restocks": [
         0,
@@ -373,7 +373,7 @@
         0,
         0,
         0,
-        127
+        0
       ],
       "restocks": [
         0,
@@ -431,6 +431,7 @@
         0,
         0,
         0,
+        0,
         4,
         0,
         0,
@@ -440,8 +441,7 @@
         0,
         0,
         0,
-        0,
-        125
+        0
       ],
       "restocks": [
         0,
@@ -481,6 +481,7 @@
       "name": "DayOne Foundation Brushes",
       "values": [
         0,
+        0,
         36,
         33,
         0,
@@ -508,8 +509,7 @@
         99,
         99,
         88,
-        94,
-        116
+        94
       ],
       "restocks": [
         0,
@@ -548,6 +548,7 @@
       "sku": "DPCD2-CC580001",
       "name": "Lashlove Growth Serum",
       "values": [
+        1128,
         1351,
         1617,
         1362,
@@ -576,8 +577,7 @@
         127,
         127,
         102,
-        112,
-        107
+        112
       ],
       "restocks": [
         0,
@@ -616,6 +616,7 @@
       "sku": "DPCD2-CC305001",
       "name": "Iron Mascara (Brown)",
       "values": [
+        39,
         33,
         39,
         61,
@@ -644,8 +645,7 @@
         50,
         50,
         62,
-        46,
-        82
+        46
       ],
       "restocks": [
         0,
@@ -694,6 +694,7 @@
         0,
         0,
         0,
+        0,
         2,
         0,
         0,
@@ -712,8 +713,7 @@
         0,
         0,
         0,
-        0,
-        63
+        0
       ],
       "restocks": [
         0,
@@ -752,6 +752,7 @@
       "sku": "DHOD2-CC628001",
       "name": "BS Makeup Brush",
       "values": [
+        125,
         112,
         118,
         98,
@@ -780,8 +781,7 @@
         0,
         0,
         0,
-        0,
-        47
+        0
       ],
       "restocks": [
         0,
@@ -820,6 +820,7 @@
       "sku": "DPCD2-CC581004",
       "name": "GlowLove Shadow Stick (Mocha)",
       "values": [
+        63,
         54,
         71,
         61,
@@ -848,8 +849,7 @@
         32,
         32,
         27,
-        18,
-        31
+        18
       ],
       "restocks": [
         0,
@@ -899,6 +899,7 @@
         0,
         0,
         0,
+        0,
         2,
         6,
         0,
@@ -916,8 +917,7 @@
         24,
         24,
         23,
-        28,
-        21
+        28
       ],
       "restocks": [
         0,
@@ -956,6 +956,7 @@
       "sku": "DPCD2-CC581003",
       "name": "GlowLove Shadow Stick (Champagne)",
       "values": [
+        52,
         89,
         80,
         88,
@@ -984,7 +985,6 @@
         25,
         25,
         28,
-        21,
         21
       ],
       "restocks": [
@@ -1024,6 +1024,7 @@
       "sku": "DPCD2-CC578002",
       "name": "Everlove Mascara (Brown)",
       "values": [
+        318,
         374,
         499,
         345,
@@ -1052,7 +1053,6 @@
         42,
         42,
         32,
-        17,
         17
       ],
       "restocks": [
@@ -1093,6 +1093,7 @@
       "name": "BS Blush Stick (#04 Mocha)",
       "values": [
         0,
+        0,
         10,
         6,
         5,
@@ -1120,8 +1121,7 @@
         11,
         11,
         12,
-        11,
-        13
+        11
       ],
       "restocks": [
         0,
@@ -1172,6 +1172,7 @@
         0,
         0,
         0,
+        0,
         1,
         0,
         0,
@@ -1188,8 +1189,7 @@
         3,
         3,
         0,
-        0,
-        11
+        0
       ],
       "restocks": [
         0,
@@ -1229,6 +1229,7 @@
       "name": "BS Eyeshadow Stick (#14 Smoky Slate)",
       "values": [
         0,
+        0,
         3,
         6,
         0,
@@ -1256,8 +1257,7 @@
         10,
         10,
         13,
-        13,
-        8
+        13
       ],
       "restocks": [
         0,
@@ -1297,6 +1297,7 @@
       "name": "BS Blush Stick (#03 Quartz Rose)",
       "values": [
         0,
+        0,
         2,
         4,
         0,
@@ -1324,7 +1325,6 @@
         11,
         11,
         6,
-        7,
         7
       ],
       "restocks": [
@@ -1376,6 +1376,7 @@
         0,
         0,
         0,
+        0,
         4,
         0,
         0,
@@ -1392,8 +1393,7 @@
         6,
         6,
         9,
-        4,
-        7
+        4
       ],
       "restocks": [
         0,
@@ -1432,6 +1432,7 @@
       "sku": "DPCD2-CC619005",
       "name": "BS Blush Stick (#05 Rugosa Rose)",
       "values": [
+        1,
         0,
         24,
         34,
@@ -1460,8 +1461,7 @@
         14,
         14,
         11,
-        8,
-        6
+        8
       ],
       "restocks": [
         0,
@@ -1500,6 +1500,7 @@
       "sku": "DPCD2-CC644002",
       "name": "Blush Stick (Rugosa Rose)",
       "values": [
+        33,
         28,
         16,
         27,
@@ -1528,8 +1529,7 @@
         5,
         5,
         4,
-        7,
-        5
+        7
       ],
       "restocks": [
         0,
@@ -1582,6 +1582,7 @@
         0,
         0,
         0,
+        0,
         3,
         5,
         4,
@@ -1596,8 +1597,7 @@
         2,
         2,
         5,
-        3,
-        5
+        3
       ],
       "restocks": [
         0,
@@ -1636,6 +1636,7 @@
       "sku": "DPCD2-CC618001",
       "name": "BS Eyeliner Gel Pencil (Black)",
       "values": [
+        2,
         5,
         6,
         9,
@@ -1664,8 +1665,7 @@
         10,
         10,
         7,
-        15,
-        5
+        15
       ],
       "restocks": [
         0,
@@ -1726,14 +1726,14 @@
         0,
         0,
         0,
+        0,
         2,
         4,
         0,
         2,
         2,
         2,
-        2,
-        5
+        2
       ],
       "restocks": [
         0,
@@ -1772,6 +1772,7 @@
       "sku": "DPCD2-CC616007",
       "name": "BS Eyeshadow Stick (#15 Deep Espresso)",
       "values": [
+        11,
         4,
         5,
         7,
@@ -1800,8 +1801,7 @@
         0,
         2,
         5,
-        2,
-        5
+        2
       ],
       "restocks": [
         0,
@@ -1841,6 +1841,7 @@
       "name": "BS Cleansing Oil",
       "values": [
         0,
+        0,
         1,
         1,
         0,
@@ -1868,8 +1869,7 @@
         6,
         6,
         7,
-        6,
-        4
+        6
       ],
       "restocks": [
         0,
@@ -1926,6 +1926,7 @@
         0,
         0,
         0,
+        0,
         1,
         10,
         6,
@@ -1936,8 +1937,7 @@
         13,
         13,
         10,
-        17,
-        4
+        17
       ],
       "restocks": [
         0,
@@ -2001,11 +2001,11 @@
         0,
         0,
         0,
+        0,
         1,
         1,
         0,
-        0,
-        3
+        0
       ],
       "restocks": [
         0,
@@ -2044,6 +2044,7 @@
       "sku": "DPCD2-CC644001",
       "name": "Blush Stick (Quartz Rose)",
       "values": [
+        20,
         19,
         0,
         0,
@@ -2072,8 +2073,7 @@
         4,
         4,
         4,
-        9,
-        3
+        9
       ],
       "restocks": [
         0,
@@ -2112,6 +2112,7 @@
       "sku": "DPCD2-CC581002",
       "name": "GlowLove Shadow Stick (Smokey)",
       "values": [
+        23,
         25,
         14,
         16,
@@ -2140,8 +2141,7 @@
         1,
         1,
         3,
-        1,
-        3
+        1
       ],
       "restocks": [
         0,
@@ -2180,6 +2180,7 @@
       "sku": "DPCD2-CC646001",
       "name": "Cleanse Pads",
       "values": [
+        7,
         14,
         12,
         16,
@@ -2208,8 +2209,7 @@
         2,
         2,
         1,
-        1,
-        3
+        1
       ],
       "restocks": [
         0,
@@ -2269,6 +2269,7 @@
         0,
         0,
         0,
+        0,
         14,
         0,
         6,
@@ -2276,8 +2277,7 @@
         12,
         12,
         12,
-        12,
-        2
+        12
       ],
       "restocks": [
         0,
@@ -2318,6 +2318,7 @@
       "values": [
         0,
         0,
+        0,
         5,
         9,
         4,
@@ -2344,8 +2345,7 @@
         1,
         1,
         3,
-        3,
-        2
+        3
       ],
       "restocks": [
         0,
@@ -2384,6 +2384,7 @@
       "sku": "DPCD2-CC581001",
       "name": "GlowLove Shadow Stick (Dusty Rose)",
       "values": [
+        25,
         15,
         18,
         19,
@@ -2412,8 +2413,7 @@
         7,
         7,
         14,
-        0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -2471,6 +2471,7 @@
         0,
         0,
         0,
+        0,
         2,
         1,
         2,
@@ -2480,8 +2481,7 @@
         0,
         1,
         3,
-        1,
-        2
+        1
       ],
       "restocks": [
         0,
@@ -2520,6 +2520,7 @@
       "sku": "DPCD2-CC619001",
       "name": "BS Blush Stick (#01 Pearlescent Gold)",
       "values": [
+        3,
         5,
         2,
         12,
@@ -2548,8 +2549,7 @@
         5,
         5,
         3,
-        3,
-        2
+        3
       ],
       "restocks": [
         0,
@@ -2588,6 +2588,7 @@
       "sku": "DPCD2-CC581005",
       "name": "GlowLove Shadow Stick (Bronze Elegance)",
       "values": [
+        20,
         21,
         28,
         21,
@@ -2616,8 +2617,7 @@
         0,
         3,
         0,
-        3,
-        2
+        3
       ],
       "restocks": [
         0,
@@ -2656,6 +2656,7 @@
       "sku": "DPCD2-CC615001",
       "name": "BS Double-ended Eyebrow Pencil (#01 Jet Black)",
       "values": [
+        0,
         1,
         0,
         0,
@@ -2684,8 +2685,7 @@
         0,
         0,
         0,
-        0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -2725,6 +2725,7 @@
       "name": "BS Lipstick (#03 Pink Delight)",
       "values": [
         0,
+        0,
         1,
         1,
         0,
@@ -2752,8 +2753,7 @@
         0,
         4,
         4,
-        4,
-        2
+        4
       ],
       "restocks": [
         0,
@@ -2793,6 +2793,7 @@
       "name": "BS Eyeliner Gel Pencil (Blue)",
       "values": [
         0,
+        0,
         2,
         1,
         1,
@@ -2820,8 +2821,7 @@
         1,
         1,
         2,
-        0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -2860,6 +2860,7 @@
       "sku": "DPCD2-CC618002",
       "name": "BS Eyeliner Gel Pencil (Brown)",
       "values": [
+        3,
         1,
         2,
         1,
@@ -2888,8 +2889,7 @@
         1,
         1,
         2,
-        5,
-        2
+        5
       ],
       "restocks": [
         0,
@@ -2957,7 +2957,7 @@
         0,
         0,
         0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -2996,6 +2996,7 @@
       "sku": "DHOD2-CC627001",
       "name": "BS Makeup Mirror",
       "values": [
+        1,
         3,
         0,
         1,
@@ -3024,8 +3025,7 @@
         0,
         1,
         0,
-        1,
-        2
+        1
       ],
       "restocks": [
         0,
@@ -3065,6 +3065,7 @@
       "name": "Brow Pencil (Gray)",
       "values": [
         2,
+        2,
         1,
         1,
         0,
@@ -3092,8 +3093,7 @@
         0,
         0,
         0,
-        0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -3132,6 +3132,7 @@
       "sku": "DPCD2-CC612004",
       "name": "Eyeliner (Brown)",
       "values": [
+        0,
         2,
         0,
         4,
@@ -3160,8 +3161,7 @@
         0,
         0,
         0,
-        0,
-        2
+        0
       ],
       "restocks": [
         0,
@@ -3201,6 +3201,7 @@
       "name": "BS Eyeshadow Stick (#16 Bronzed Elegance)",
       "values": [
         0,
+        0,
         4,
         5,
         0,
@@ -3228,8 +3229,7 @@
         4,
         4,
         3,
-        2,
-        1
+        2
       ],
       "restocks": [
         0,
@@ -3270,6 +3270,7 @@
       "values": [
         0,
         0,
+        0,
         3,
         0,
         0,
@@ -3296,8 +3297,7 @@
         1,
         1,
         3,
-        2,
-        1
+        2
       ],
       "restocks": [
         0,
@@ -3336,6 +3336,7 @@
       "sku": "DPCD2-CC615005",
       "name": "BS Double-ended Eyebrow Pencil (#05 Dark Brown)",
       "values": [
+        2,
         3,
         3,
         7,
@@ -3364,8 +3365,7 @@
         0,
         1,
         3,
-        2,
-        1
+        2
       ],
       "restocks": [
         0,
@@ -3406,6 +3406,7 @@
       "values": [
         0,
         0,
+        0,
         1,
         3,
         0,
@@ -3432,8 +3433,7 @@
         1,
         1,
         2,
-        3,
-        1
+        3
       ],
       "restocks": [
         0,
@@ -3479,6 +3479,7 @@
         0,
         0,
         0,
+        0,
         1,
         0,
         0,
@@ -3500,7 +3501,6 @@
         1,
         1,
         2,
-        1,
         1
       ],
       "restocks": [
@@ -3540,6 +3540,7 @@
       "sku": "DPCD2-CC625001",
       "name": "BS Lip Balm",
       "values": [
+        1,
         0,
         1,
         1,
@@ -3568,7 +3569,6 @@
         0,
         0,
         2,
-        1,
         1
       ],
       "restocks": [
@@ -3609,6 +3609,7 @@
       "name": "BS Double-ended Eyebrow Pencil (#02 Ash Gray)",
       "values": [
         0,
+        0,
         1,
         5,
         0,
@@ -3636,8 +3637,7 @@
         2,
         2,
         3,
-        3,
-        1
+        3
       ],
       "restocks": [
         0,
@@ -3676,6 +3676,7 @@
       "sku": "DPCD2-CC621001",
       "name": "BS Eyelash Curler",
       "values": [
+        1,
         0,
         0,
         1,
@@ -3704,8 +3705,7 @@
         1,
         1,
         2,
-        2,
-        1
+        2
       ],
       "restocks": [
         0,
@@ -3744,6 +3744,7 @@
       "sku": "DPCD2-CC626001",
       "name": "BS Roll-on Eye Cream",
       "values": [
+        2,
         1,
         8,
         2,
@@ -3772,8 +3773,7 @@
         2,
         2,
         2,
-        3,
-        1
+        3
       ],
       "restocks": [
         0,
@@ -3827,6 +3827,7 @@
         0,
         0,
         0,
+        0,
         1,
         0,
         1,
@@ -3840,8 +3841,7 @@
         1,
         1,
         1,
-        0,
-        1
+        0
       ],
       "restocks": [
         0,
@@ -3880,6 +3880,7 @@
       "sku": "DPCD2-CC579001",
       "name": "BrowLove Growth Serum",
       "values": [
+        1,
         5,
         8,
         7,
@@ -3908,8 +3909,7 @@
         0,
         1,
         0,
-        4,
-        1
+        4
       ],
       "restocks": [
         0,
@@ -3951,20 +3951,13 @@
         0,
         0,
         0,
-        1,
-        0,
-        0,
-        0,
         0,
         1,
         0,
         0,
         0,
         0,
-        0,
         1,
-        0,
-        0,
         0,
         0,
         0,
@@ -3972,12 +3965,19 @@
         0,
         1,
         0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
         1,
         0,
         0,
         0,
-        0,
-        1
+        0
       ],
       "restocks": [
         0,
@@ -4018,6 +4018,7 @@
       "values": [
         0,
         0,
+        0,
         1,
         1,
         2,
@@ -4044,7 +4045,6 @@
         2,
         2,
         2,
-        1,
         1
       ],
       "restocks": [
@@ -4086,6 +4086,7 @@
       "values": [
         0,
         0,
+        0,
         1,
         0,
         0,
@@ -4112,7 +4113,6 @@
         1,
         1,
         0,
-        1,
         1
       ],
       "restocks": [
@@ -4152,6 +4152,7 @@
       "sku": "DPCD2-CC644004",
       "name": "Blush Stick (Pearlescent Gold)",
       "values": [
+        3,
         0,
         0,
         0,
@@ -4180,8 +4181,7 @@
         0,
         0,
         1,
-        0,
-        1
+        0
       ],
       "restocks": [
         0,
@@ -4235,12 +4235,13 @@
         0,
         0,
         0,
-        1,
         0,
         1,
         0,
         1,
         0,
+        1,
+        0,
         0,
         0,
         0,
@@ -4248,8 +4249,7 @@
         1,
         1,
         1,
-        0,
-        1
+        0
       ],
       "restocks": [
         0,
@@ -4288,6 +4288,7 @@
       "sku": "DPCD2-CC800001",
       "name": "DayOne Primer",
       "values": [
+        556,
         476,
         550,
         423,
@@ -4316,8 +4317,7 @@
         35,
         35,
         35,
-        19,
-        0
+        19
       ],
       "restocks": [
         0,
@@ -4356,6 +4356,7 @@
       "sku": "DPCD2-CC612003",
       "name": "Eyeliner (Black)",
       "values": [
+        7,
         9,
         7,
         10,
@@ -4383,7 +4384,6 @@
         2,
         0,
         2,
-        0,
         0,
         0
       ],
@@ -4424,6 +4424,7 @@
       "sku": "DPCD2-CC644005",
       "name": "Blush Stick (Mocha)",
       "values": [
+        15,
         10,
         8,
         9,
@@ -4448,7 +4449,6 @@
         2,
         2,
         3,
-        0,
         0,
         0,
         0,
@@ -4492,6 +4492,7 @@
       "sku": "DPCD2-CC699001",
       "name": "Cleanse Water",
       "values": [
+        3,
         5,
         5,
         7,
@@ -4516,7 +4517,6 @@
         1,
         0,
         1,
-        0,
         0,
         0,
         0,
@@ -4562,6 +4562,7 @@
       "values": [
         0,
         0,
+        0,
         1,
         0,
         2,
@@ -4583,7 +4584,6 @@
         0,
         0,
         1,
-        0,
         0,
         0,
         0,
@@ -4628,6 +4628,7 @@
       "sku": "DPCD2-CC647001",
       "name": "Eyelash Curler",
       "values": [
+        3,
         0,
         1,
         0,
@@ -4649,7 +4650,6 @@
         0,
         0,
         1,
-        0,
         0,
         0,
         0,
@@ -4697,6 +4697,7 @@
       "name": "Brow Pencil (Dark Brown)",
       "values": [
         0,
+        0,
         1,
         1,
         1,
@@ -4717,7 +4718,6 @@
         3,
         0,
         1,
-        0,
         0,
         0,
         0,
@@ -4765,6 +4765,7 @@
       "name": "Eyeliner (Blue)",
       "values": [
         0,
+        0,
         1,
         1,
         0,
@@ -4783,7 +4784,6 @@
         1,
         0,
         2,
-        0,
         0,
         0,
         0,
@@ -4838,6 +4838,7 @@
         0,
         0,
         0,
+        0,
         6,
         2,
         1,
@@ -4850,7 +4851,6 @@
         5,
         6,
         8,
-        0,
         0,
         0,
         0,
@@ -4901,6 +4901,7 @@
       "name": "Eye Patches",
       "values": [
         6,
+        6,
         12,
         11,
         7,
@@ -4917,7 +4918,6 @@
         8,
         8,
         2,
-        0,
         0,
         0,
         0,
@@ -4968,6 +4968,7 @@
       "sku": "DPCD2-CC614004",
       "name": "Lipstick (Nude)",
       "values": [
+        3,
         0,
         1,
         1,
@@ -4985,7 +4986,6 @@
         4,
         6,
         1,
-        0,
         0,
         0,
         0,
@@ -5036,6 +5036,7 @@
       "sku": "DPCD2-CC614005",
       "name": "Lipstick (Warm Rose Brown)",
       "values": [
+        1,
         0,
         1,
         0,
@@ -5052,7 +5053,6 @@
         1,
         1,
         2,
-        0,
         0,
         0,
         0,
@@ -5104,6 +5104,7 @@
       "sku": "DPCD2-CC614001",
       "name": "Lipstick (Deep Rose Pink)",
       "values": [
+        4,
         2,
         0,
         4,
@@ -5120,7 +5121,6 @@
         2,
         8,
         1,
-        0,
         0,
         0,
         0,
@@ -5172,6 +5172,7 @@
       "sku": "DPCD2-CC644003",
       "name": "Blush Stick (Light Gold)",
       "values": [
+        3,
         1,
         3,
         3,
@@ -5186,7 +5187,6 @@
         0,
         6,
         2,
-        0,
         0,
         0,
         0,
@@ -5240,6 +5240,7 @@
       "sku": "DPCD2-CC615004",
       "name": "DPCD2-CC615004",
       "values": [
+        2,
         1,
         2,
         2,
@@ -5253,7 +5254,6 @@
         1,
         1,
         3,
-        0,
         0,
         0,
         0,
@@ -5309,6 +5309,7 @@
       "name": "Brow Pencil (Light Brown)",
       "values": [
         0,
+        0,
         2,
         5,
         0,
@@ -5321,7 +5322,6 @@
         0,
         4,
         1,
-        0,
         0,
         0,
         0,
@@ -5380,8 +5380,8 @@
         0,
         0,
         0,
-        1,
         0,
+        1,
         0,
         0,
         0,
@@ -5444,8 +5444,8 @@
       "sku": "DPCD2-CC612002",
       "name": "Eyeliner (Mocha)",
       "values": [
+        2,
         3,
-        0,
         0,
         0,
         0,
@@ -5511,67 +5511,7 @@
   ],
   "inProduction": [
     {
-      "id": "po_r6aelf85cfpoa",
-      "poNumber": "PO 03",
-      "supplier": "GZ Hongshun Biotech",
-      "productionStart": "2026-05-01",
-      "promiseDate": "2026-06-29",
-      "dateOfManufacture": "",
-      "currency": "USD",
-      "remarks": "",
-      "lineItems": [
-        {
-          "id": "li_9rymd03s9fpoa",
-          "sku": "DPCD2-CC479001",
-          "name": "Foundation Brush",
-          "photo": "",
-          "quantity": 12000,
-          "inspectedUnits": 0,
-          "unitsCompleted": 0,
-          "actualProductionEndDate": "2026-06-29",
-          "leadTime": 45,
-          "unitPrice": 0
-        }
-      ]
-    },
-    {
-      "id": "po_1tpfjvq1ifpoa",
-      "poNumber": "PO 06",
-      "supplier": "GZ Hongshun Biotech",
-      "productionStart": "2026-05-15",
-      "promiseDate": "2026-06-27",
-      "dateOfManufacture": "",
-      "currency": "USD",
-      "remarks": "",
-      "lineItems": [
-        {
-          "id": "li_jt2idp1r5fpoa",
-          "sku": "DPCD2-CC582001",
-          "name": "Color Changing Foundation Stick",
-          "photo": "",
-          "quantity": 40000,
-          "inspectedUnits": 0,
-          "unitsCompleted": 0,
-          "actualProductionEndDate": "2026-06-27",
-          "leadTime": 45,
-          "unitPrice": 0
-        },
-        {
-          "id": "li_qrbk23w6wfpoa",
-          "sku": "DPCD2-CC582001",
-          "name": "Color Changing Foundation Stick",
-          "photo": "",
-          "quantity": 60000,
-          "inspectedUnits": 0,
-          "unitsCompleted": 0,
-          "actualProductionEndDate": "2026-06-27",
-          "leadTime": 45,
-          "unitPrice": 0
-        }
-      ]
-    },
-    {
-      "id": "po_cdj1lwgu6fpoa",
+      "id": "po_7l1drvwa3vwar",
       "poNumber": "PO 07",
       "supplier": "GZ Hongshun Biotech",
       "productionStart": "2026-06-12",
@@ -5581,7 +5521,7 @@
       "remarks": "",
       "lineItems": [
         {
-          "id": "li_6xhcldq5vfpoa",
+          "id": "li_qz1h6jog8vwar",
           "sku": "DPCD2-CC644004",
           "name": "Blush Stick (Pearlescent Gold)",
           "photo": "",
@@ -5593,7 +5533,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_y4b3t1legfpoa",
+          "id": "li_p6xey8bawvwar",
           "sku": "DPCD2-CC644002",
           "name": "Blush Stick (Rugosa Rose)",
           "photo": "",
@@ -5605,7 +5545,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_55p4k50xrfpoa",
+          "id": "li_fg16gz807vwar",
           "sku": "DPCD2-CC644001",
           "name": "Blush Stick (Quartz Rose)",
           "photo": "",
@@ -5617,7 +5557,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_wnrgp3p98fpoa",
+          "id": "li_2w3hok0nnvwar",
           "sku": "DPCD2-CC644005",
           "name": "Blush Stick (Mocha)",
           "photo": "",
@@ -5629,7 +5569,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_0ipr08i1gfpoa",
+          "id": "li_jes9m13ddvwar",
           "sku": "DPCD2-CC644003",
           "name": "Blush Stick (Light Gold)",
           "photo": "",
@@ -5641,7 +5581,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_yfspv695afpoa",
+          "id": "li_zt98trdkhvwar",
           "sku": "DPCD2-CC646001",
           "name": "Cleanse Pads",
           "photo": "",
@@ -5653,21 +5593,33 @@
           "unitPrice": 0
         },
         {
-          "id": "li_rm3yeik197yeb",
-          "sku": "",
-          "name": "",
+          "id": "li_bp7ubwngmvwar",
+          "sku": "DPCD2-CC699001",
+          "name": "Cleanse Water",
           "photo": "",
-          "quantity": 0,
+          "quantity": 770,
           "inspectedUnits": 0,
           "unitsCompleted": 0,
-          "actualProductionEndDate": "",
-          "unitPriceUSD": 0,
-          "unitPriceRMB": 0
+          "actualProductionEndDate": "2026-07-17",
+          "leadTime": 35,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_itmfb9l02vwar",
+          "sku": "DPCD2-CC699001",
+          "name": "Cleanse Water",
+          "photo": "",
+          "quantity": 770,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-07-17",
+          "leadTime": 35,
+          "unitPrice": 0
         }
       ]
     },
     {
-      "id": "po_qf68l9madfpoa",
+      "id": "po_du4v2qd8nvwar",
       "poNumber": "PO 08",
       "supplier": "GZ Hongshun Biotech",
       "productionStart": "2026-06-17",
@@ -5677,7 +5629,7 @@
       "remarks": "",
       "lineItems": [
         {
-          "id": "li_33dgmx8d7fpoa",
+          "id": "li_9rrcmvtekvwar",
           "sku": "DPCD2-CC578001",
           "name": "Everlove Mascara (Black)",
           "photo": "",
@@ -5689,7 +5641,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_no3ouxvh9fpoa",
+          "id": "li_hpl81pituvwar",
           "sku": "DPCD2-CC578002",
           "name": "Everlove Mascara (Brown)",
           "photo": "",
@@ -5703,7 +5655,7 @@
       ]
     },
     {
-      "id": "po_gddp3ln1ofpoa",
+      "id": "po_nxyb8z4i2vwar",
       "poNumber": "PO 09",
       "supplier": "GZ Hongshun Biotech",
       "productionStart": "2026-06-17",
@@ -5713,7 +5665,7 @@
       "remarks": "",
       "lineItems": [
         {
-          "id": "li_e97owapaifpoa",
+          "id": "li_d9pvdtlxgvwar",
           "sku": "DPCD2-CC613003",
           "name": "Brow Pencil (Blonde)",
           "photo": "",
@@ -5725,7 +5677,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_rpwtd6rvnfpoa",
+          "id": "li_db6kardz5vwar",
           "sku": "DPCD2-CC614004",
           "name": "Lipstick (Nude)",
           "photo": "",
@@ -5737,7 +5689,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_ifn9r1d4ofpoa",
+          "id": "li_lzn7liudlvwar",
           "sku": "DPCD2-CC614001",
           "name": "Lipstick (Deep Rose Pink)",
           "photo": "",
@@ -5749,7 +5701,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_bsy28xjr8fpoa",
+          "id": "li_z6u6x50jnvwar",
           "sku": "DPCD2-CC645001",
           "name": "Eye Patches",
           "photo": "",
@@ -5763,7 +5715,7 @@
       ]
     },
     {
-      "id": "po_aetqas06dfpoa",
+      "id": "po_ovgtbiz9jvwar",
       "poNumber": "PO 12",
       "supplier": "DayOne",
       "productionStart": "2026-06-21",
@@ -5773,7 +5725,7 @@
       "remarks": "",
       "lineItems": [
         {
-          "id": "li_old5j4j11fpoa",
+          "id": "li_rvlig5km3vwar",
           "sku": "DPCD2-CC614004",
           "name": "Lipstick (Nude)",
           "photo": "",
@@ -5785,7 +5737,7 @@
           "unitPrice": 0
         },
         {
-          "id": "li_wcdwimbu1fpoa",
+          "id": "li_8u1rvtu19vwar",
           "sku": "DPCD2-CC614001",
           "name": "Lipstick (Deep Rose Pink)",
           "photo": "",
@@ -5797,33 +5749,445 @@
           "unitPrice": 0
         },
         {
-          "id": "li_r3mnsdsejfpoa",
+          "id": "li_s3yn1uz2jvwar",
           "sku": "DPCD2-CC644004",
           "name": "Blush Stick (Pearlescent Gold)",
           "photo": "",
           "quantity": 50,
-          "inspectedUnits": 0,
+          "inspectedUnits": 50,
           "unitsCompleted": 50,
           "actualProductionEndDate": "2026-06-24",
           "leadTime": 2,
           "unitPrice": 0
         },
         {
-          "id": "li_aqg83gfgxfpoa",
+          "id": "li_0j0owkh6dvwar",
           "sku": "DPCD2-CC644003",
           "name": "Blush Stick (Light Gold)",
           "photo": "",
           "quantity": 20,
-          "inspectedUnits": 0,
+          "inspectedUnits": 20,
           "unitsCompleted": 20,
           "actualProductionEndDate": "2026-06-24",
           "leadTime": 2,
           "unitPrice": 0
         }
       ]
+    },
+    {
+      "id": "po_o8wzvn6wnvwar",
+      "poNumber": "PO 13",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-06-27",
+      "promiseDate": "2026-08-10",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_k5weorrqhvwar",
+          "sku": "DPCD2-CC582001",
+          "name": "Color Changing Foundation Stick",
+          "photo": "",
+          "quantity": 30000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_eaai1xmedvwar",
+          "sku": "DPCD2-CC578001",
+          "name": "Everlove Mascara (Black)",
+          "photo": "",
+          "quantity": 30000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_69w4v86p7vwar",
+          "sku": "DPCD2-CC578002",
+          "name": "Everlove Mascara (Brown)",
+          "photo": "",
+          "quantity": 3000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_ty7a1x9x4vwar",
+          "sku": "DPCD2-CC580001",
+          "name": "Lashlove Growth Serum",
+          "photo": "",
+          "quantity": 22500,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_5wupfru8rvwar",
+          "sku": "DPCD2-CC612003",
+          "name": "Eyeliner (Black)",
+          "photo": "",
+          "quantity": 340,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_bwc7bcv4evwar",
+          "sku": "DPCD2-CC614005",
+          "name": "Lipstick (Warm Rose Brown)",
+          "photo": "",
+          "quantity": 70,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ]
+    },
+    {
+      "id": "po_f0d2wx76dvwar",
+      "poNumber": "PO 14",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-06-27",
+      "promiseDate": "2026-08-10",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_06hzibaiuvwar",
+          "sku": "DPCD2-CC582001",
+          "name": "Color Changing Foundation Stick",
+          "photo": "",
+          "quantity": 70000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_93is7mtnzvwar",
+          "sku": "DPCD2-CC578001",
+          "name": "Everlove Mascara (Black)",
+          "photo": "",
+          "quantity": 70000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_4e29db0bgvwar",
+          "sku": "DPCD2-CC578002",
+          "name": "Everlove Mascara (Brown)",
+          "photo": "",
+          "quantity": 7000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_rtt4e4togvwar",
+          "sku": "DPCD2-CC580001",
+          "name": "Lashlove Growth Serum",
+          "photo": "",
+          "quantity": 52500,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_kc7y39jo4vwar",
+          "sku": "DPCD2-CC612003",
+          "name": "Eyeliner (Black)",
+          "photo": "",
+          "quantity": 790,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_kseomxjfovwar",
+          "sku": "DPCD2-CC614005",
+          "name": "Lipstick (Warm Rose Brown)",
+          "photo": "",
+          "quantity": 160,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-10",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ]
+    },
+    {
+      "id": "po_8vhpyph0vvwar",
+      "poNumber": "PO 15",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-07-01",
+      "promiseDate": "2026-08-15",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "EU Entity",
+      "lineItems": [
+        {
+          "id": "li_zn2cqcsxvvwar",
+          "sku": "DPCD2-CC581003",
+          "name": "GlowLove Shadow Stick (Champagne)",
+          "photo": "",
+          "quantity": 3000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_u2in4zzysvwar",
+          "sku": "DPCD2-CC581004",
+          "name": "GlowLove Shadow Stick (Mocha)",
+          "photo": "",
+          "quantity": 3000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_uocw2n06wvwar",
+          "sku": "DPCD2-CC583001",
+          "name": "Color Changing Foundation Liquid",
+          "photo": "",
+          "quantity": 7500,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ]
+    },
+    {
+      "id": "po_wvbrvj8pjvwar",
+      "poNumber": "PO 16",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-07-01",
+      "promiseDate": "2026-08-15",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "US Entity",
+      "lineItems": [
+        {
+          "id": "li_5ni4ickdmvwar",
+          "sku": "DPCD2-CC581003",
+          "name": "GlowLove Shadow Stick (Champagne)",
+          "photo": "",
+          "quantity": 7000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_gylowhi3svwar",
+          "sku": "DPCD2-CC581004",
+          "name": "GlowLove Shadow Stick (Mocha)",
+          "photo": "",
+          "quantity": 7000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_s135qufx5vwar",
+          "sku": "DPCD2-CC583001",
+          "name": "Color Changing Foundation Liquid",
+          "photo": "",
+          "quantity": 17500,
+          "inspectedUnits": 0,
+          "unitsCompleted": 0,
+          "actualProductionEndDate": "2026-08-15",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ]
     }
   ],
   "completedProduction": [
+    {
+      "id": "po_4tpx6famevwar",
+      "poNumber": "PO 10",
+      "supplier": "DayOne",
+      "productionStart": "2026-06-11",
+      "promiseDate": "2026-06-30",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_1laewwusxvwar",
+          "sku": "DPCD2-CC644004",
+          "name": "Blush Stick (Pearlescent Gold)",
+          "photo": "",
+          "quantity": 120,
+          "inspectedUnits": 0,
+          "unitsCompleted": 120,
+          "actualProductionEndDate": "2026-06-30",
+          "leadTime": 15,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_iu2ifcxfkvwar",
+          "sku": "DPCD2-CC644002",
+          "name": "Blush Stick (Rugosa Rose)",
+          "photo": "",
+          "quantity": 420,
+          "inspectedUnits": 0,
+          "unitsCompleted": 420,
+          "actualProductionEndDate": "2026-06-30",
+          "leadTime": 15,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_npv6wf4u2vwar",
+          "sku": "DPCD2-CC644001",
+          "name": "Blush Stick (Quartz Rose)",
+          "photo": "",
+          "quantity": 340,
+          "inspectedUnits": 0,
+          "unitsCompleted": 340,
+          "actualProductionEndDate": "2026-06-30",
+          "leadTime": 15,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_sz7jbdyrjvwar",
+          "sku": "DPCD2-CC646001",
+          "name": "Cleanse Pads",
+          "photo": "",
+          "quantity": 510,
+          "inspectedUnits": 0,
+          "unitsCompleted": 510,
+          "actualProductionEndDate": "2026-06-30",
+          "leadTime": 15,
+          "unitPrice": 0
+        }
+      ],
+      "completedAt": "2026-07-01T09:47:04.929Z"
+    },
+    {
+      "id": "po_04bxnfeubvwar",
+      "poNumber": "PO 11",
+      "supplier": "DayOne",
+      "productionStart": "2026-06-16",
+      "promiseDate": "2026-07-03",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_m64qd8tacvwar",
+          "sku": "DPCD2-CC644003",
+          "name": "Blush Stick (Light Gold)",
+          "photo": "",
+          "quantity": 500,
+          "inspectedUnits": 0,
+          "unitsCompleted": 500,
+          "actualProductionEndDate": "2026-07-03",
+          "leadTime": 15,
+          "unitPrice": 0
+        }
+      ],
+      "completedAt": "2026-07-01T09:44:35.731Z"
+    },
+    {
+      "id": "po_7glcbsfgrvwaq",
+      "poNumber": "PO 06",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-05-15",
+      "promiseDate": "2026-06-27",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_aef031ezivwaq",
+          "sku": "DPCD2-CC582001",
+          "name": "Color Changing Foundation Stick",
+          "photo": "",
+          "quantity": 40000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 40000,
+          "actualProductionEndDate": "2026-06-27",
+          "leadTime": 45,
+          "unitPrice": 0
+        },
+        {
+          "id": "li_3tafcic90vwaq",
+          "sku": "DPCD2-CC582001",
+          "name": "Color Changing Foundation Stick",
+          "photo": "",
+          "quantity": 60000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 60000,
+          "actualProductionEndDate": "2026-06-27",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ],
+      "completedAt": "2026-07-01T09:44:17.890Z"
+    },
+    {
+      "id": "po_37uvma4x0vwaq",
+      "poNumber": "PO 03",
+      "supplier": "GZ Hongshun Biotech",
+      "productionStart": "2026-05-01",
+      "promiseDate": "2026-06-29",
+      "dateOfManufacture": "",
+      "currency": "USD",
+      "remarks": "",
+      "lineItems": [
+        {
+          "id": "li_yja0gsxk8vwaq",
+          "sku": "DPCD2-CC479001",
+          "name": "Foundation Brush",
+          "photo": "",
+          "quantity": 12000,
+          "inspectedUnits": 0,
+          "unitsCompleted": 12000,
+          "actualProductionEndDate": "2026-06-29",
+          "leadTime": 45,
+          "unitPrice": 0
+        }
+      ],
+      "completedAt": "2026-07-01T09:44:14.813Z"
+    },
     {
       "id": "po_47jk4xp73fpoa",
       "poNumber": "PO 11",
@@ -6974,7 +7338,7 @@
       ]
     }
   ],
-  "salesAnchorDate": "2026-06-29",
+  "salesAnchorDate": "2026-06-30",
   "salesViewDays": 3,
   "documents": [
     {
