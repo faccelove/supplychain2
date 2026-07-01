@@ -7750,7 +7750,6 @@ function renderPOCard(po, mode) {
     <div class="info-grid">
       ${f('Production Start',      'productionStart',         'date', po.productionStart, fmtDateDisplay)}
       ${f('Production End',        'promiseDate',             'date', po.promiseDate,     fmtDateDisplay)}
-      ${f('Currency',              'currency',                'currency', currency, v => `${v} (${currencySymbol(v)})`)}
       ${f('Remarks',               'remarks',                 'text', po.remarks, null, true)}
     </div>`;
 
@@ -7770,6 +7769,28 @@ function renderPOCard(po, mode) {
       </div>
       ${isExpanded ? renderLineItemsTable(po, editing, isCompleted) : ''}
     </div>`;
+}
+
+/* Looks up a photo for a given SKU from the Warehouse tab (any warehouse/section).
+   Used to auto-fill missing photos in Production line items so photos don't
+   need to be uploaded twice. */
+function findWarehousePhotoBySku(sku) {
+  const target = String(sku || '').trim().toLowerCase();
+  if (!target) return '';
+  const wh = state.warehouseInventory || {};
+  for (const w of Object.keys(wh)) {
+    const sections = wh[w] || {};
+    for (const secKey of Object.keys(sections)) {
+      const items = sections[secKey];
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        if (item && item.photo && String(item.sku || '').trim().toLowerCase() === target) {
+          return item.photo;
+        }
+      }
+    }
+  }
+  return '';
 }
 
 function renderLineItemsTable(po, editing, isCompleted) {
@@ -7812,12 +7833,15 @@ function renderLineItemsTable(po, editing, isCompleted) {
       }
     }
 
+    const resolvedPhoto = li.photo || findWarehousePhotoBySku(li.sku);
+    const autoMergedPhoto = !li.photo && !!resolvedPhoto;
+
     return `
       <tr class="${fullyShipped ? 'li-row-received' : ''}">
         <td class="photo-cell" data-label="Photo">
-          <div class="photo-thumb${photoUploadable ? ' editable' : ''}" ${photoUploadable ? `onclick="uploadPhoto({type:'po-li', poId:'${escapeAttr(po.id)}', liId:'${escapeAttr(li.id)}'})"` : ''} title="${photoUploadable ? 'Click to ' + (li.photo ? 'replace' : 'add') + ' photo' : 'Photo'}">
-            ${li.photo
-              ? `<img src="${escapeAttr(li.photo)}" alt="">${photoUploadable ? `<button class="photo-thumb-remove" onclick="event.stopPropagation(); removeLineItemPhoto('${escapeAttr(po.id)}', '${escapeAttr(li.id)}')" title="Remove photo">×</button>` : ''}`
+          <div class="photo-thumb${photoUploadable ? ' editable' : ''}" ${photoUploadable ? `onclick="uploadPhoto({type:'po-li', poId:'${escapeAttr(po.id)}', liId:'${escapeAttr(li.id)}'})"` : ''} title="${photoUploadable ? 'Click to ' + (li.photo ? 'replace' : 'add') + ' photo' : (autoMergedPhoto ? 'Synced from Warehouse by SKU' : 'Photo')}">
+            ${resolvedPhoto
+              ? `<img src="${escapeAttr(resolvedPhoto)}" alt="">${photoUploadable && li.photo ? `<button class="photo-thumb-remove" onclick="event.stopPropagation(); removeLineItemPhoto('${escapeAttr(po.id)}', '${escapeAttr(li.id)}')" title="Remove photo">×</button>` : ''}`
               : `<span class="photo-thumb-empty ${photoUploadable ? '' : 'locked'}">${photoUploadable ? '+' : '·'}</span>`}
           </div>
         </td>
