@@ -1517,6 +1517,19 @@
   }
   .footer-toggle.expanded { background: var(--lavender-deep); color: var(--white); }
   .footer-toggle.expanded .chevron { transform: rotate(90deg); color: var(--white); }
+  .footer-toggle.static {
+    cursor: default;
+    background: var(--lavender-faint);
+    border-color: var(--line);
+    color: var(--ink-soft);
+    box-shadow: none;
+  }
+  .footer-toggle.static:hover {
+    background: var(--lavender-faint);
+    color: var(--ink-soft);
+    transform: none;
+    box-shadow: none;
+  }
   .footer-toggle .toggle-cta {
     font-size: 9.5px;
     letter-spacing: 0.14em;
@@ -7732,7 +7745,8 @@ function renderPOCard(po, mode) {
   // Horizontal info-grid for PO fields
   const f = (label, fieldName, type, valueRaw, displayFn, isFull) => {
     const value = valueRaw || '';
-    const valHtml = editing
+    const alwaysEditable = fieldName === 'remarks';
+    const valHtml = (editing || alwaysEditable)
       ? type === 'currency'
           ? `<select data-po-id="${escapeAttr(po.id)}" data-po-field="currency">
                <option value="USD"${currency==='USD'?' selected':''}>USD ($)</option>
@@ -7759,15 +7773,12 @@ function renderPOCard(po, mode) {
       ${supplierHint}
       ${fields}
       <div class="card-footer">
-        <button class="footer-toggle ${isExpanded ? 'expanded' : ''}" onclick="togglePO('${escapeAttr(po.id)}')">
-          <span class="chevron">▶</span>
-          <span class="toggle-cta">${isExpanded ? 'Hide' : 'Click to see'} line items</span>
-          <span style="opacity:0.65; letter-spacing:0.04em;">·</span>
+        <span class="footer-toggle static">
           ${itemCount} item${itemCount===1?'':'s'} · ${fmtNum(totalUnits)} units · ${fmtPriceTotal(totalValue, currency)}
-        </button>
+        </span>
         ${totalUnits > 0 ? `<span class="progress-pill ${fullyInspected ? 'complete' : ''}">${Math.round(inspectPct)}% inspected</span>` : ''}
       </div>
-      ${isExpanded ? renderLineItemsTable(po, editing, isCompleted) : ''}
+      ${renderLineItemsTable(po, editing, isCompleted)}
     </div>`;
 }
 
