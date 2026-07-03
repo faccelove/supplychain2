@@ -1361,7 +1361,8 @@
     white-space: nowrap; text-align: left; transition: all 0.15s ease;
   }
   .pay-file-btn:hover { border-color: var(--lavender-deep); color: var(--ink); }
-  .pay-file-btn.has-file { background: var(--lavender-pale); border-color: var(--lavender-deep); color: var(--lavender-deep); }
+  .pay-file-btn.has-file { background: #F0C24B; border-color: #D9A72E; color: #1C1C1C; font-weight: 700; }
+  .pay-file-btn.has-file:hover { background: #E8B93D; color: #1C1C1C; }
   .pay-delete-btn { display: flex; align-items: center; gap: 4px; color: var(--ink-mute); }
   .pay-delete-btn:hover { color: var(--status-critical); border-color: var(--status-critical); }
   .pay-delete-btn svg { width: 12px; height: 12px; }
@@ -1386,6 +1387,24 @@
     background: var(--white); color: var(--lavender-deep); cursor: pointer; transition: all 0.18s ease;
   }
   .btn-mass-import:hover { background: var(--lavender-deep); color: var(--white); }
+
+  .pay-currency-bar {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin: 4px 0 14px; padding: 10px 14px;
+    background: var(--lavender-faint); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .pay-currency-pills { display: flex; gap: 6px; }
+  .pay-currency-pill {
+    font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--white); color: var(--ink-soft); cursor: pointer; transition: all 0.15s ease;
+  }
+  .pay-currency-pill.active { background: var(--lavender-deep); border-color: var(--lavender-deep); color: var(--white); }
+  .pay-currency-pill:hover:not(.active) { border-color: var(--lavender-deep); color: var(--ink); }
+  .pay-currency-rate-line { font-size: 11px; color: var(--ink-soft); display: flex; align-items: center; flex-wrap: wrap; }
+  .pay-currency-rate-inputs { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pay-currency-rate-inputs label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+  .pay-fx-input { width: 70px; text-align: center; }
 
   .action-btn {
     font-family: inherit;
@@ -3858,6 +3877,7 @@ let state = {
   productImprovement: [],
   productDetails: [],
   paymentSchedule: [],
+  fxRates: null,
   warehouseInventory: {
     bs:     { customized: [], whitelabel: [], packaging: [] },
     dayone: { customized: [], whitelabel: [], packaging: [] }
@@ -3997,7 +4017,7 @@ function applyRemoteState(parsed) {
     sales: [], inProduction: [], completedProduction: [], products: {}, suppliers: [],
     salesAnchorDate: '', salesViewDays: 3,
     documents: [], newProductPlanning: [], productImprovement: [],
-    productDetails: [], paymentSchedule: [],
+    productDetails: [], paymentSchedule: [], fxRates: null,
     warehouseInventory: { bs: {}, dayone: {} },
     ...parsed
   };
@@ -9946,6 +9966,84 @@ function excelDateToISO(v) {
 }
 
 /* ---------- Render ---------- */
+// ---- PO Payments currency toggle (display-only — RMB stays the source of
+// truth in state; nothing here ever overwrites a stored amount) ----
+// Rates are stored as "how many RMB per 1 USD/EUR" — the way you'd naturally
+// type today's rate ("7.7") rather than the inverse fraction.
+let payCurrencyView = 'USD'; // resets to USD every load, per spec — not persisted
+
+// Used until a rate has been entered at least once. Roughly early-2026
+// market rates — clearly labeled as a fallback in the UI until set.
+const FX_FALLBACK = { rmbPerUsd: 7.24, rmbPerEur: 7.80, updatedAt: null, source: 'fallback (approximate — enter today\'s rate)' };
+
+function getFxRates() {
+  return (state.fxRates && state.fxRates.rmbPerUsd) ? state.fxRates : FX_FALLBACK;
+}
+
+function convertFromRMB(amount, currency) {
+  if (amount == null || isNaN(amount)) return null;
+  if (currency === 'RMB') return amount;
+  const fx = getFxRates();
+  const rmbPerUnit = currency === 'USD' ? fx.rmbPerUsd : fx.rmbPerEur;
+  return amount / rmbPerUnit;
+}
+
+function fmtMoneyConverted(amountRMB, nativeCurrency, displayCurrency) {
+  if (amountRMB == null || isNaN(amountRMB)) return '—';
+  const cur = displayCurrency || payCurrencyView;
+  // We only know how to convert from RMB — anything else displays as-is.
+  if ((nativeCurrency || 'RMB') !== 'RMB' || cur === 'RMB') return fmtMoney(amountRMB, nativeCurrency || 'RMB');
+  const val = convertFromRMB(amountRMB, cur);
+  const symbol = cur === 'USD' ? '$' : '€';
+  return `${symbol}${Number(val).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+}
+
+function setPayCurrencyView(cur) {
+  payCurrencyView = cur;
+  render();
+}
+
+// Typing today's rate into the PO Payments tab — this is the primary,
+// always-available way to keep conversions current on a static site with
+// no backend. Every stored PO amount stays in RMB; only the display math
+// uses this.
+function setManualFxRate(which, value) {
+  const val = parseFloat(value);
+  if (isNaN(val) || val <= 0) return;
+  const fx = getFxRates();
+  state.fxRates = {
+    rmbPerUsd: which === 'usd' ? val : fx.rmbPerUsd,
+    rmbPerEur: which === 'eur' ? val : fx.rmbPerEur,
+    updatedAt: new Date().toISOString(),
+    source: 'manual'
+  };
+  saveState();
+  render();
+}
+
+// Optional convenience — tries a free, no-key rate lookup (frankfurter.app,
+// ECB reference rates). Purely a bonus for when you're online and don't
+// want to look the rate up yourself; typing it in always works regardless.
+async function fetchFxRates() {
+  try {
+    const res = await fetch('https://api.frankfurter.app/latest?from=CNY&to=USD,EUR');
+    if (!res.ok) throw new Error('bad response');
+    const data = await res.json();
+    if (!data.rates || !data.rates.USD || !data.rates.EUR) throw new Error('missing rates');
+    state.fxRates = {
+      rmbPerUsd: 1 / data.rates.USD,
+      rmbPerEur: 1 / data.rates.EUR,
+      updatedAt: new Date().toISOString(),
+      source: 'frankfurter.app (ECB reference rate)'
+    };
+    saveState();
+    render();
+    toast(`Rate pulled · 1 USD ≈ ${(1/data.rates.USD).toFixed(2)} RMB · 1 EUR ≈ ${(1/data.rates.EUR).toFixed(2)} RMB`);
+  } catch (e) {
+    toast("Couldn't reach the exchange rate service — just type today's rate in manually");
+  }
+}
+
 let editingPayRows = new Set();
 function enterEditPay(id) { editingPayRows.add(id); render(); }
 function exitEditPay(id)  { editingPayRows.delete(id); render(); toast('Saved'); }
@@ -9955,6 +10053,29 @@ function fmtDateShort(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return '—';
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function renderCurrencyToggleBar() {
+  const fx = getFxRates();
+  const isSet = !!(state.fxRates && state.fxRates.rmbPerUsd);
+  const pill = (cur, label) => `<button class="pay-currency-pill ${payCurrencyView === cur ? 'active' : ''}" onclick="setPayCurrencyView('${cur}')">${label}</button>`;
+  const asOf = isSet
+    ? `<span style="color:var(--ink-mute);">as of ${fmtDateShort(fx.updatedAt)} · ${escapeHtml(fx.source)}</span>`
+    : `<span style="color:var(--ink-mute);">fallback rate — type today's in below</span>`;
+  return `
+    <div class="pay-currency-bar">
+      <div class="pay-currency-pills">
+        ${pill('USD','USD')}${pill('EUR','EUR')}${pill('RMB','RMB (native)')}
+      </div>
+      <div class="pay-currency-rate-inputs">
+        <label>1 USD = <input type="number" step="0.01" class="pay-mini-input pay-fx-input" value="${fx.rmbPerUsd.toFixed(2)}" onchange="setManualFxRate('usd', this.value)"> RMB</label>
+        <label>1 EUR = <input type="number" step="0.01" class="pay-mini-input pay-fx-input" value="${fx.rmbPerEur.toFixed(2)}" onchange="setManualFxRate('eur', this.value)"> RMB</label>
+        <button class="pay-file-btn" onclick="fetchFxRates()" title="Try pulling today's rate automatically (needs internet)">🔄 Try Live Rate</button>
+      </div>
+      <div class="pay-currency-rate-line">${asOf}</div>
+    </div>
+    <p style="font-size:10px;color:var(--ink-mute);margin:4px 0 0;letter-spacing:0.02em;">Contracts are RMB-denominated — USD/EUR here are for reference only, converted at display time and never stored over the original amount. Update the rate above any time (e.g. once a day) and every figure on this tab recalculates.</p>
+  `;
 }
 
 function renderPaymentSchedule() {
@@ -9974,14 +10095,14 @@ function renderPaymentSchedule() {
       <div class="pay-instalment-view">
         <span class="pay-instalment-label">${label}</span>
         <div>${fmtDateShort(p[i]?.date)}</div>
-        <div class="pay-view-amount">${p[i]?.amount != null ? fmtMoney(p[i].amount, rec.currency) : '—'}</div>
+        <div class="pay-view-amount">${p[i]?.amount != null ? fmtMoneyConverted(p[i].amount, rec.currency) : '—'}</div>
       </div>`;
 
     const poDoc = rec.poDocId ? findDocById(rec.poDocId) : null;
     const invDoc = rec.invoiceDocId ? findDocById(rec.invoiceDocId) : null;
 
     const fileBtn = (doc, kind, label, icon) => doc
-      ? `<button class="pay-file-btn has-file" onclick="previewPOFile('${escapeAttr(rec.id)}','${kind}')" title="Preview ${escapeHtml(label)}">${icon} ${escapeHtml(label)}</button>`
+      ? `<button class="pay-file-btn has-file" onclick="previewPOFile('${escapeAttr(rec.id)}','${kind}')" title="Preview ${escapeHtml(label)}">${icon} Click here to see ${escapeHtml(label)}</button>`
       : `<button class="pay-file-btn" onclick="triggerPOFileUpload('${escapeAttr(rec.id)}','${kind}')" title="Import ${escapeHtml(label)}">⬆ Import ${escapeHtml(label)}</button>`;
 
     const defaultRemark = rec.entity ? `Data matches PO and ${rec.entity} entity` : 'Data matches PO and entity';
@@ -10012,7 +10133,7 @@ function renderPaymentSchedule() {
       poCell = `<div class="pay-po-view">${escapeHtml(rec.poNumber || '(No PO #)')}</div>${rec.entity ? `<span class="doc-tag doc-tag-po" style="margin-top:4px;display:inline-block;">${escapeHtml(rec.entity)}</span>` : ''}`;
       orderCell = `<div class="pay-view-text">${fmtDateShort(rec.orderDate)}</div>`;
       finishCell = `<div class="pay-view-text">${fmtDateShort(rec.finishDate)}</div>`;
-      totalCell = `<div class="pay-total-display pay-total-display-view">${fmtMoney(rec.totalAmount, rec.currency)}</div>`;
+      totalCell = `<div class="pay-total-display pay-total-display-view">${fmtMoneyConverted(rec.totalAmount, rec.currency)}</div>`;
       pay0Cell = payCellView(0,'1st');
       pay1Cell = payCellView(1,'2nd');
       pay2Cell = payCellView(2,'3rd');
@@ -10087,6 +10208,7 @@ function renderPaymentSchedule() {
       <button class="btn btn-mass-import" onclick="triggerMassImport()">📦 Mass Import POs &amp; Invoices (ZIP)</button>
       <span style="font-size:11px;color:var(--ink-mute);letter-spacing:0.04em;">Drop in one or more .zip files of PO / Invoice PDFs — each PDF is matched to its PO number by filename, filed, linked, and marked Checked automatically.</span>
     </div>
+    ${renderCurrencyToggleBar()}
   `;
 }
 
